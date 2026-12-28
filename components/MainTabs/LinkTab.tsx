@@ -1,6 +1,7 @@
 "use client";
 
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import LanguageIcon from "@mui/icons-material/Language";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import XIcon from "@mui/icons-material/X";
 import YouTubeIcon from "@mui/icons-material/YouTube";
@@ -62,6 +63,7 @@ type MemberLinkGroup = {
 	entityId: string;
 	name: string;
 	avatarUrl: string | undefined;
+	link: string | null;
 	youtubeAccounts: ParsedYouTubeAccount[];
 	xAccounts: { account: XAccount; handle: string; url: string }[];
 	appleMusicAccounts: { account: AppleMusicAccount; url: string }[];
@@ -240,6 +242,7 @@ export default function LinkTab(props: LinkTabProps) {
 			fallbackAvatar?: string,
 		): MemberLinkGroup => {
 			const entity = entityMap.get(entityId);
+			const link = entity?.link ?? null;
 			const youtubeAccounts = youtubeByEntity.get(entityId) ?? [];
 			const xAccounts = xByEntity.get(entityId) ?? [];
 			const appleMusicAccounts = appleMusicByEntity.get(entityId) ?? [];
@@ -255,6 +258,7 @@ export default function LinkTab(props: LinkTabProps) {
 					fallbackName?.replace(/\s*♪$/, "").trim() ||
 					entityId,
 				avatarUrl: fallbackAvatar || primaryThumb,
+				link,
 				youtubeAccounts,
 				xAccounts,
 				appleMusicAccounts,
@@ -276,6 +280,7 @@ export default function LinkTab(props: LinkTabProps) {
 			if (!entityId || addedIds.has(entityId)) continue;
 			const group = buildGroup(entityId);
 			const totalLinks =
+				(group.link ? 1 : 0) +
 				group.youtubeAccounts.length +
 				group.xAccounts.length +
 				group.appleMusicAccounts.length;
@@ -355,6 +360,7 @@ export default function LinkTab(props: LinkTabProps) {
 				>
 					{memberLinkGroups.map((group) => {
 						const hasAnyLink =
+							group.link ||
 							group.youtubeAccounts.length > 0 ||
 							group.xAccounts.length > 0 ||
 							group.appleMusicAccounts.length > 0;
@@ -394,6 +400,38 @@ export default function LinkTab(props: LinkTabProps) {
 
 								{hasAnyLink ? (
 									<List dense disablePadding sx={{ py: 0.5 }}>
+										{group.link ? (
+											<ListItem key={`link-${group.link}`} disablePadding>
+												<ListItemButton
+													component="a"
+													href={group.link}
+													target="_blank"
+													rel="noopener noreferrer"
+												>
+													<ListItemIcon sx={{ minWidth: 40 }}>
+														<LanguageIcon
+															sx={{ color: theme.palette.primary.main }}
+														/>
+													</ListItemIcon>
+													<ListItemText
+														primary="リンク集"
+														secondary={group.link}
+														slotProps={{
+															primary: {
+																variant: "body2",
+															},
+															secondary: {
+																noWrap: true,
+															},
+														}}
+													/>
+													<OpenInNewIcon
+														fontSize="small"
+														sx={{ color: "text.secondary", ml: 1 }}
+													/>
+												</ListItemButton>
+											</ListItem>
+										) : null}
 										{group.youtubeAccounts.map((yt, index) => (
 											<ListItem
 												key={`yt-${yt.account.userId ?? yt.handle ?? index}`}

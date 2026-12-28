@@ -39,6 +39,7 @@ export interface Entity {
 	name: string | null;
 	rubyJaHiragana: string | null;
 	category: string | null;
+	link: string | null;
 }
 export interface XAccount {
 	entityId: string | null;
