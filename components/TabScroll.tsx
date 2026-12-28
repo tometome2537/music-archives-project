@@ -30,9 +30,20 @@ export default function useTabScroll(
 ) {
 	const theme = useTheme();
 	const { isMobile } = useBrowserInfoContext();
+	const pathname = usePathname();
 
-	// 現在選択されているタブ
-	const [activeTab, setActiveTab] = useState<string>("");
+	// 最新の tabMaps と activeTab をイベントリスナーやエフェクトから参照するための Ref
+	const tabMapsRef = useRef<TabMap[]>(tabMaps);
+	tabMapsRef.current = tabMaps;
+
+	// 現在選択されているタブ（初期値はURLパスから決定）
+	const [activeTab, setActiveTab] = useState<string>(() => {
+		const tabName = pathname.split("/")[1] ?? "";
+		const tab = tabMaps.find((x) => x.value === tabName);
+		return tab?.value ?? "";
+	});
+	const activeTabRef = useRef<string>(activeTab);
+	activeTabRef.current = activeTab;
 
 	// scrollContainerRef: スクロールコンテナの要素を参照するための useRef を定義
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -40,108 +51,149 @@ export default function useTabScroll(
 	// タブ切り替えのスクロール中かどうか
 	const [isTabScrolling, setIsTabScrolling] = useState(false);
 
-	// 指定された位置(px)にスクロールする関数
-	const scrollToPosition = useCallback((number: number) => {
-		const scrollContainer = scrollContainerRef.current; // 現在のスクロールコンテナを取得
-		if (scrollContainer) {
+	// プログラムによるスクロール中かどうか（スムーズスクロール途中にスナップで引き戻されるのを防ぐ）
+	const isProgrammaticScrollRef = useRef(false);
+	const programmaticTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+		null,
+	);
+
+	// 指定されたタブインデックスの位置にスクロールする関数
+	const scrollToTabIndex = useCallback(
+		(index: number, behavior: ScrollBehavior = "smooth") => {
+			const scrollContainer = scrollContainerRef.current;
+			if (!scrollContainer || index < 0) return;
+
+			const targetLeft = scrollContainer.clientWidth * index;
+			isProgrammaticScrollRef.current = true;
+			if (programmaticTimeoutRef.current) {
+				clearTimeout(programmaticTimeoutRef.current);
+			}
+
 			scrollContainer.scrollTo({
-				left: number, // 左に指定された位置までスクロール
-				behavior: "smooth", // スムーズにスクロール
+				left: targetLeft,
+				behavior,
 			});
+
+			programmaticTimeoutRef.current = setTimeout(
+				() => {
+					isProgrammaticScrollRef.current = false;
+					setIsTabScrolling(false);
+				},
+				behavior === "smooth" ? 500 : 50,
+			);
+		},
+		[],
+	);
+
+	// URL (pathname) が外部から変更された場合のみ activeTab を同期する
+	useEffect(() => {
+		const tabName = pathname.split("/")[1] ?? "";
+		const tab = tabMapsRef.current.find((x) => x.value === tabName);
+		if (tab && tab.value !== activeTabRef.current) {
+			setActiveTab(tab.value);
 		}
-		setIsTabScrolling(false);
-	}, []); // 依存関係がないため再生成されない
+	}, [pathname]);
 
-	const pathname = usePathname();
-	// URLの更新を監視する
+	// 初回マウント判定（初回はアニメーションなしで正しい位置へ移動）
+	const isInitialMountRef = useRef(true);
+
+	// activeTab の変更時にスクロール・URL更新・onClick を実行する
 	useEffect(() => {
-		const pathnames = pathname.split("/");
-		// 現在のタブの名前をパスを元に取得
-		const tabName = pathnames[1] ?? "";
-		const tab = tabMaps.find((x) => x.value === tabName);
-		setActiveTab(tab?.value ?? "");
-		scrollToPosition(tab?.scrollTo ?? 0);
-	}, [tabMaps, scrollToPosition, pathname]);
+		const index = tabMapsRef.current.findIndex(
+			(item) => item.value === activeTab,
+		);
+		if (index === -1) return;
 
-	// activeTabの変更を検知する。
-	useEffect(() => {
-		window.history.pushState(null, "", `/${activeTab}`); // URLを更新
+		const targetTab = tabMapsRef.current[index];
+		const targetPath = activeTab ? `/${activeTab}` : "/";
 
-		const i = tabMaps.find((item) => item.value === activeTab);
-		if (i === undefined) return;
+		if (
+			typeof window !== "undefined" &&
+			window.location.pathname !== targetPath
+		) {
+			window.history.pushState(null, "", targetPath);
+		}
 
-		scrollToPosition(i.scrollTo);
+		const behavior: ScrollBehavior = isInitialMountRef.current
+			? "auto"
+			: "smooth";
+		isInitialMountRef.current = false;
+		scrollToTabIndex(index, behavior);
+
 		if (activeTab !== "") {
 			setIsPlayerFullscreen(false);
 		}
-		i.onClick?.();
-	}, [tabMaps, activeTab, scrollToPosition, setIsPlayerFullscreen]);
+		targetTab.onClick?.();
+	}, [activeTab, scrollToTabIndex, setIsPlayerFullscreen]);
 
-	// 画面のサイズの変化を監視
+	// リサイズと手動横スクロールを監視
 	useEffect(() => {
-		if (typeof window !== "undefined") {
-			// ここからスクロールの位置を監視する。
-			const scrollContainer = scrollContainerRef.current;
-			let scrollTimeout: NodeJS.Timeout;
+		if (typeof window === "undefined") return;
+		const scrollContainer = scrollContainerRef.current;
+		if (!scrollContainer) return;
 
-			// 適切な位置にスクロール
-			const handleScroll = () => {
-				// console.log("aaa");
-				const scrollContainer = scrollContainerRef.current; // スクロールコンテナを取得
-				if (scrollContainer) {
-					const nowPosition = scrollContainer.scrollLeft; // 現在のスクロール位置を取得
+		let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
 
-					const closestPosition = Object.values(
-						tabMaps.map((item, index) => {
-							item.scrollTo = window.innerWidth * index;
-							return item.scrollTo; // 各タブのスクロール位置を取得
-						}),
-					).reduce((prev, curr) =>
-						Math.abs(curr - nowPosition) < Math.abs(prev - nowPosition)
-							? curr // 現在位置に最も近い位置を選択
-							: prev,
-					);
-
-					scrollToPosition(closestPosition); // 最も近い位置にスクロール
-				}
-			};
-			// 適切な位置にスクロール(操作時間を考慮)
-			const handleScrollTime = (time: number) => {
-				// スクロールが終了した後にhandleScrollEndを実行
-				clearTimeout(scrollTimeout);
-				scrollTimeout = setTimeout(() => {
-					handleScroll();
-				}, time); // 指定された時間後にスクロールが終了したとみなす
-			};
-
-			// イベントの登録
-			// リサイズイベントリスナーを追加
-			window.addEventListener("resize", () => {
-				handleScroll();
-			});
-
-			if (scrollContainer) {
-				scrollContainer.addEventListener("scroll", () => {
-					setIsTabScrolling(true);
-					handleScrollTime(150);
-				});
+		const handleResize = () => {
+			const currentIndex = tabMapsRef.current.findIndex(
+				(item) => item.value === activeTabRef.current,
+			);
+			if (currentIndex !== -1) {
+				scrollToTabIndex(currentIndex, "auto");
 			}
+		};
 
-			// クリーンアップ関数でリスナーを解除
-			return () => {
-				window.removeEventListener("resize", () => {
-					handleScroll();
-				});
-				if (scrollContainer) {
-					clearTimeout(scrollTimeout);
+		const snapToClosestTab = () => {
+			if (isProgrammaticScrollRef.current) return;
+			const containerWidth = scrollContainer.clientWidth;
+			if (containerWidth <= 0) return;
 
-					scrollContainer.removeEventListener("scroll", () =>
-						handleScrollTime(100),
-					);
-				}
-			};
-		}
-	}); // 依存配列は空のままでOK
+			const currentTabs = tabMapsRef.current;
+			if (currentTabs.length === 0) return;
+
+			const closestIndex = Math.max(
+				0,
+				Math.min(
+					currentTabs.length - 1,
+					Math.round(scrollContainer.scrollLeft / containerWidth),
+				),
+			);
+
+			const closestTab = currentTabs[closestIndex];
+			if (closestTab && closestTab.value !== activeTabRef.current) {
+				setActiveTab(closestTab.value);
+			} else {
+				scrollToTabIndex(closestIndex, "smooth");
+			}
+		};
+
+		const handleScroll = () => {
+			if (isProgrammaticScrollRef.current) return;
+			setIsTabScrolling(true);
+			if (scrollTimeout) {
+				clearTimeout(scrollTimeout);
+			}
+			scrollTimeout = setTimeout(() => {
+				snapToClosestTab();
+			}, 150);
+		};
+
+		window.addEventListener("resize", handleResize);
+		scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+
+		return () => {
+			window.removeEventListener("resize", handleResize);
+			scrollContainer.removeEventListener("scroll", handleScroll);
+			if (scrollTimeout) {
+				clearTimeout(scrollTimeout);
+			}
+			if (programmaticTimeoutRef.current) {
+				clearTimeout(programmaticTimeoutRef.current);
+			}
+		};
+	}, [scrollToTabIndex]);
+
+	const activeTabIndex = tabMaps.findIndex((item) => item.value === activeTab);
 
 	const mainContents = (): React.ReactNode => {
 		return (
@@ -197,7 +249,7 @@ export default function useTabScroll(
 				{tabMaps.length >= 2 && (
 					<Container disableGutters sx={{ minWidth: "100vw" }}>
 						<Tabs
-							value={tabMaps.findIndex((item) => item.value === activeTab)}
+							value={Math.max(activeTabIndex, 0)}
 							variant="fullWidth"
 							sx={{
 								"& .MuiTabs-flexContainer": {
@@ -207,13 +259,14 @@ export default function useTabScroll(
 								backgroundColor: theme.palette.background.paper,
 							}}
 						>
-							{tabMaps.map((x) => (
+							{tabMaps.map((x, index) => (
 								<Tab
 									key={x.value}
 									icon={x.icon}
 									onClick={() => {
 										setActiveTab(x.value);
 										setIsPlayerFullscreen(false);
+										scrollToTabIndex(index, "smooth");
 									}}
 									sx={{
 										minWidth: 0,
@@ -235,5 +288,6 @@ export default function useTabScroll(
 		mainContents,
 		tabs,
 		activeTab,
+		setActiveTab,
 	};
 }

@@ -1,17 +1,15 @@
 "use client";
 
-import { MusicNote } from "@mui/icons-material";
+import { AccountBox, MusicNote } from "@mui/icons-material";
 // import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import GroupsIcon from "@mui/icons-material/Groups";
 import MusicNoteIcon from "@mui/icons-material/MusicNote";
-// import PersonIcon from "@mui/icons-material/Person";
 import YouTubeIcon from "@mui/icons-material/YouTube";
 import { AppBar } from "@mui/material";
 import react, { Fragment, useCallback } from "react";
 import AppleMusicLibrary from "@/components/MainTabs/AppleMusicLibrary";
-// import LinkTab from "@/components/MainTabs/LinkTab";
+import LinkTab from "@/components/MainTabs/LinkTab";
 // import { LiveInformationTab } from "@/components/MainTabs/LiveInformationTab";
-// import SongTab from "@/components/MainTabs/SongTab";
 import { TemporaryYouTubeTab } from "@/components/MainTabs/TemporaryYouTubeTab";
 import Navbar from "@/components/Navbar/Navbar";
 import type { MultiSearchBarSearchSuggestion } from "@/components/Navbar/SearchBar/MultiSearchBar";
@@ -289,44 +287,57 @@ export default function RootLayout() {
 		apiData.BelongHistory.data,
 	]);
 
+	// タブ切り替え用の参照（tabMaps生成時の循環参照を避けるため）
+	const setActiveTabRef = react.useRef<(tabValue: string) => void>(() => {});
+
+	const handleOpenAppleMusicInApp = useCallback(
+		(entityId: string, name: string, avatarUrl?: string) => {
+			const suggestion = entitySearchSuggestions().find(
+				(item) => item.value === entityId,
+			);
+			const nextInput: InputValue = suggestion
+				? {
+						...suggestion,
+						sort: suggestion.sort ?? 99,
+						createdAt: new Date(),
+					}
+				: {
+						label: name,
+						value: entityId,
+						imgSrc: avatarUrl,
+						categoryId: "actor",
+						categoryLabel: "アーティスト",
+						sort: 99,
+						createdAt: new Date(),
+					};
+			setInputValue([nextInput]);
+			setIsPlayerFullscreen(false);
+			setActiveTabRef.current("AppleMusic");
+		},
+		[entitySearchSuggestions],
+	);
+
 	// useMemoでタブ設定を作成
 	const tabMaps: TabMap[] = react.useMemo(() => {
 		const list = [
-			// {
-			//     value: "linkCollection",
-			//     icon: <AccountBoxIcon />,
-			//     label: "リンク集",
-			//     children: <LinkTab inputValue={inputValue} />,
-			//     scrollTo: 0,
-			//     onClick: () => {
-			//         setAvailableCategoryIds(["actor"]);
-			//         setLimitSearchCategory([]);
-			//         setFixedOptionValues([]);
-			//         setTextSuggestionCategory([]);
-			//     },
-			// },
-			// {
-			//     value: "songs",
-			//     icon: <MusicNoteIcon />,
-			//     label: "楽曲集",
-			//     children: (
-			//         <SongTab
-			//             key="song"
-			//             inputValue={inputValue}
-			//             playerItem={playerItem}
-			//             setPlayerItem={setPlayerItem}
-			//             setPlayerPlaylist={setPlayerPlaylist}
-			//         />
-			//     ),
-			//     scrollTo: 0,
-			//     onClick: () => {
-			//         setAvailableCategoryIds(["actor", "organization"]);
-			//         setLimitSearchCategory([]);
-			//         setFixedOptionValues([]);
-			//         // 検索候補を更新
-			//         setSearchSuggestion(entitySearchSuggestions());
-			//     },
-			// },
+			{
+				value: "link",
+				icon: <AccountBox />,
+				label: "リンク集",
+				children: (
+					<LinkTab
+						inputValue={inputValue}
+						onOpenAppleMusic={handleOpenAppleMusicInApp}
+					/>
+				),
+				scrollTo: 0,
+				onClick: () => {
+					setAvailableCategoryIds(["actor"]);
+					setLimitSearchCategory([]);
+					setFixedOptionValues([]);
+					setTextSuggestionCategory([]);
+				},
+			},
 			{
 				value: "",
 				icon: <YouTubeIcon sx={{ color: "rgb(236,44,46)" }} />,
@@ -359,14 +370,11 @@ export default function RootLayout() {
 			// },
 		];
 
-		if (
-			process.env.NEXT_PUBLIC_STAGE !== "prod" &&
-			musicKit.instance?.isAuthorized
-		) {
+		if (musicKit.instance?.isAuthorized) {
 			list.push({
 				value: "AppleMusic",
 				icon: <AppleMusicIcon />,
-				label: "Apple Music(開発時のみ表示)",
+				label: "Apple Music",
 				scrollTo: 0,
 				children: (
 					<AppleMusicLibrary key="AppleMusic" inputValue={inputValue} />
@@ -382,12 +390,19 @@ export default function RootLayout() {
 		});
 
 		return list;
-	}, [musicKit, inputValue, playerItem, searchSuggestion]);
+	}, [
+		musicKit,
+		inputValue,
+		playerItem,
+		searchSuggestion,
+		handleOpenAppleMusicInApp,
+	]);
 
-	const { mainContents, tabs, activeTab } = useTabScroll(
+	const { mainContents, tabs, activeTab, setActiveTab } = useTabScroll(
 		tabMaps,
 		setIsPlayerFullscreen,
 	);
+	setActiveTabRef.current = setActiveTab;
 
 	// タブや検索候補元のデータが更新されたら、検索設定を更新する
 	react.useEffect(() => {
@@ -445,6 +460,12 @@ export default function RootLayout() {
 
 			// 検索候補を更新
 			setSearchSuggestion(result);
+		} else if (activeTab === "link") {
+			setAvailableCategoryIds(["actor", "organization"]);
+			setLimitSearchCategory([]);
+			setFixedOptionValues([]);
+			setTextSuggestionCategory([]);
+			setSearchSuggestion(entitySearchSuggestions());
 		} else if (activeTab === "AppleMusic") {
 			setAvailableCategoryIds([
 				"",

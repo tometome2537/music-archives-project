@@ -49,21 +49,27 @@ export interface MediaItem {
 	id: string; // メディアアイテムのID
 	attributes: {
 		artistName: string;
+		albumName?: string;
 		artwork?: {
 			width: number;
 			height: number;
 			url: string;
 		};
-		dateAdded: string;
-		genreNames: string[];
+		dateAdded?: string;
+		durationInMillis?: number;
+		genreNames?: string[];
 		name: string;
-		playParams: {
+		playParams?: {
 			id: string;
-			kind: AppleMusicTypes;
-			isLibrary: boolean;
+			kind: AppleMusicTypes | string;
+			isLibrary?: boolean;
+			catalogId?: string;
+			reportingId?: string;
 		};
-		releaseDate: string;
-		trackCount: number;
+		releaseDate?: string;
+		trackCount?: number;
+		trackNumber?: number;
+		url?: string;
 	};
 	name: string; // 曲の名前
 	type: AppleMusicTypes; // 種類
@@ -147,6 +153,12 @@ interface AppleMusicEvents {
 	mediaElementCreated: { element: HTMLElement };
 	mediaItemStateDidChange: { item: MediaItem; state: string };
 	playbackStateDidChange: { nowPlayingItem: MediaItem };
+	playbackTimeDidChange: {
+		currentPlaybackDuration: number;
+		currentPlaybackTime: number;
+		currentPlaybackTimeRemaining: number;
+	};
+	playbackDurationDidChange: { duration: number };
 	nowPlayingItemWillChange: { item: MediaItem | null };
 	// 必要に応じて他のイベントも追加
 }
@@ -167,6 +179,11 @@ interface AppleMusicInstance {
 	// 再生
 	isPlaying: boolean; // Playerが再生可能かどうか
 	queueIsEmpty: boolean; // 再生キューが空かどうか
+	queue?: {
+		items: MediaItem[];
+		position: number;
+	};
+	repeatMode?: number;
 	setQueue(queryParameters: {
 		station?: string; // stationのID
 		album?: string; // アルバムのID
@@ -181,6 +198,9 @@ interface AppleMusicInstance {
 	play(): Promise<void>;
 	pause(): void;
 	stop(): void;
+	seekToTime(time: number): Promise<void>;
+	skipToNextItem(): Promise<void>;
+	skipToPreviousItem(): Promise<void>;
 	currentPlaybackDuration: number; // 曲の長さ
 	currentPlaybackProgress: number; // 読み込みの進捗
 	currentPlaybackTime: number; // 現在の再生位置

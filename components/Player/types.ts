@@ -17,6 +17,9 @@ export type PlayerItem = {
 	duration?: number;
 	arWidth?: number; // 画面比率の幅
 	arHeight?: number; // 画面比率の高さ
+	artworkUrl?: string; // Apple Music等のアートワークURL
+	url?: string; // 楽曲ページ等の外部URL
+	queueIndex?: number; // Apple Musicキュー内のインデックス
 	node?: React.ReactNode;
 };
 

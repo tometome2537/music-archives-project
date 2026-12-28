@@ -111,10 +111,15 @@ export default function PlayerControls({
 				<IconButton
 					sx={{ marginY: 1 }}
 					component="a"
-					// href={`https://music.apple.com/jp/album/${title?.replace(" |　", "-")}/${mediaId}?i=${mediaId}`}
-					// href={`https://music.apple.com/jp/search?term=${new TextEncoder().encode(title?.replace(" |　", "-"))}`}
-					href={`https://music.apple.com/jp/search?term=${title?.replace(" |　", "-")}`}
+					href={
+						playerItem.url ||
+						`https://music.apple.com/jp/search?term=${encodeURIComponent(
+							title ?? "",
+						)}`
+					}
 					target="_blank"
+					rel="noopener noreferrer"
+					aria-label="Apple Musicで開く"
 				>
 					<AppleMusicIcon />
 				</IconButton>

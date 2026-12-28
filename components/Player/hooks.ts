@@ -5,6 +5,48 @@ import type { YouTubePlayerState } from "@/components/YouTubePlayerView";
 import type { MediaItem, useAppleMusic } from "@/contexts/AppleMusicContext";
 import { type PlayerItem, type PlayerPlaylist, PlayerType } from "./types";
 
+function buildAppleMusicSongUrl(item: MediaItem, storefront: string): string {
+	const directUrl = item.attributes?.url;
+	if (directUrl) return directUrl;
+
+	const catalogId =
+		item.attributes?.playParams?.catalogId ??
+		item.attributes?.playParams?.reportingId ??
+		(/^\d+$/.test(item.id) ? item.id : undefined);
+
+	if (catalogId) {
+		return `https://music.apple.com/${storefront}/song/${catalogId}`;
+	}
+
+	const term = [item.attributes?.artistName, item.attributes?.name]
+		.filter(Boolean)
+		.join(" ");
+	return `https://music.apple.com/${storefront}/search?term=${encodeURIComponent(term)}`;
+}
+
+function mapMediaItemToPlayerItem(
+	item: MediaItem,
+	storefront: string,
+	queueIndex?: number,
+): PlayerItem {
+	return {
+		type: PlayerType.AppleMusic,
+		mediaId: item.id,
+		title: item.attributes?.name ?? item.name,
+		author: item.attributes?.artistName ?? "Unknown Artist",
+		duration: item.attributes?.durationInMillis
+			? Math.round(item.attributes.durationInMillis / 1000)
+			: undefined,
+		arWidth: item.attributes?.artwork?.width ?? 300,
+		arHeight: item.attributes?.artwork?.height ?? 300,
+		artworkUrl: item.attributes?.artwork?.url
+			?.replace("{w}", "400")
+			.replace("{h}", "400"),
+		url: buildAppleMusicSongUrl(item, storefront),
+		queueIndex,
+	};
+}
+
 // Apple Musicのイベント監視フック
 export function useAppleMusicEvents(
 	musicKit: ReturnType<typeof useAppleMusic>,
@@ -12,40 +54,106 @@ export function useAppleMusicEvents(
 	setPlayerPlaylist:
 		| Dispatch<SetStateAction<PlayerPlaylist | undefined>>
 		| undefined,
+	setIsAppleMusicPlaying: Dispatch<SetStateAction<boolean>>,
 ) {
 	useEffect(() => {
-		if (!musicKit.instance) return;
+		const instance = musicKit.instance;
+		if (!instance) return;
+
+		const storefront = instance.storefrontCountryCode || "jp";
+
+		const syncPlaylistFromItems = (items: MediaItem[] | undefined) => {
+			if (!setPlayerPlaylist) return;
+			if (!items || items.length === 0) {
+				setPlayerPlaylist(undefined);
+				return;
+			}
+			const validItems = items.filter((item) => Boolean(item?.attributes));
+			if (validItems.length === 0) {
+				setPlayerPlaylist(undefined);
+				return;
+			}
+			const albumTitle =
+				validItems[0]?.attributes?.albumName?.trim() || "プレイリスト";
+			setPlayerPlaylist({
+				title: albumTitle,
+				videos: validItems.map((item, index) =>
+					mapMediaItemToPlayerItem(item, storefront, index),
+				),
+			});
+		};
 
 		const handleItemChange = (event: { item: MediaItem | null }) => {
 			const item = event.item;
 			if (!item?.attributes) return;
 
-			setPlayerItem({
-				type: PlayerType.AppleMusic,
-				mediaId: item.id,
-				title: item.attributes.name,
-				author: item.attributes.artistName ?? "Unknown Artist",
-				arWidth: item.attributes.artwork?.width ?? 300,
-				arHeight: item.attributes.artwork?.height ?? 300,
-			});
+			const queueItems = instance.queue?.items;
+			const currentIndex =
+				typeof instance.nowPlayingItemIndex === "number" &&
+				instance.nowPlayingItemIndex >= 0
+					? instance.nowPlayingItemIndex
+					: queueItems?.findIndex((q) => q.id === item.id);
 
-			if (setPlayerPlaylist) {
-				setPlayerPlaylist(undefined);
+			setPlayerItem(
+				mapMediaItemToPlayerItem(
+					item,
+					storefront,
+					currentIndex !== undefined && currentIndex >= 0
+						? currentIndex
+						: undefined,
+				),
+			);
+
+			if (queueItems && queueItems.length > 0) {
+				syncPlaylistFromItems(queueItems);
 			}
 		};
 
-		musicKit.instance.addEventListener(
-			"nowPlayingItemWillChange",
-			handleItemChange,
+		const handleQueueItemsChange = (event: { items: MediaItem[] }) => {
+			syncPlaylistFromItems(event.items);
+		};
+
+		const handlePlaybackStateChange = () => {
+			setIsAppleMusicPlaying(Boolean(instance.isPlaying));
+		};
+
+		// 初期状態を同期
+		setIsAppleMusicPlaying(Boolean(instance.isPlaying));
+		if (instance.nowPlayingItem?.attributes) {
+			handleItemChange({ item: instance.nowPlayingItem });
+		} else if (instance.queue?.items && instance.queue.items.length > 0) {
+			syncPlaylistFromItems(instance.queue.items);
+		}
+
+		instance.addEventListener("nowPlayingItemWillChange", handleItemChange);
+		instance.addEventListener("nowPlayingItemDidChange", handleItemChange);
+		instance.addEventListener("queueItemsDidChange", handleQueueItemsChange);
+		instance.addEventListener(
+			"playbackStateDidChange",
+			handlePlaybackStateChange,
 		);
 
 		return () => {
-			musicKit.instance?.removeEventListener(
+			instance.removeEventListener(
 				"nowPlayingItemWillChange",
 				handleItemChange,
 			);
+			instance.removeEventListener("nowPlayingItemDidChange", handleItemChange);
+			instance.removeEventListener(
+				"queueItemsDidChange",
+				handleQueueItemsChange,
+			);
+			instance.removeEventListener(
+				"playbackStateDidChange",
+				handlePlaybackStateChange,
+			);
 		};
-	}, [musicKit.instance, setPlayerItem, setPlayerPlaylist]);
+	}, [
+		musicKit.instance,
+		setPlayerItem,
+		setPlayerPlaylist,
+		setIsAppleMusicPlaying,
+	]);
 }
 
 // プレイヤー切り替え処理フック
@@ -69,12 +177,14 @@ export function usePlayerSwitching(
 	);
 
 	useEffect(() => {
-		// Apple Music停止
-		if (
-			playerItem?.type !== PlayerType.AppleMusic &&
-			musicKit.instance?.isPlaying
-		) {
-			musicKit.instance?.stop();
+		// Apple Music再生時はMusicKit側でキュー・曲切り替えを管理するため干渉しない
+		if (playerItem?.type === PlayerType.AppleMusic) {
+			return;
+		}
+
+		// YouTube等へ切り替えた場合はApple Musicを停止
+		if (musicKit.instance?.isPlaying) {
+			musicKit.instance.stop();
 		}
 
 		// プレイリストチェック

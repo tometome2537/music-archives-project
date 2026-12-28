@@ -90,6 +90,8 @@ export default function PlayerInfo({
 					isFullscreen={isPlayerFullscreen}
 					isMobile={isMobile}
 					playerPlaylist={playerPlaylist}
+					currentMediaId={playerItem.mediaId}
+					currentQueueIndex={playerItem.queueIndex}
 					setPlayerItem={setPlayerItem}
 				/>
 			)}
