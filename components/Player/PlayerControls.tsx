@@ -1,11 +1,20 @@
 import { KeyboardArrowDown, Repeat } from "@mui/icons-material";
+import AddIcon from "@mui/icons-material/Add";
+import CheckIcon from "@mui/icons-material/Check";
 import YouTubeIcon from "@mui/icons-material/YouTube";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonGroup from "@mui/material/ButtonGroup";
+import CircularProgress from "@mui/material/CircularProgress";
 import IconButton from "@mui/material/IconButton";
+import Portal from "@mui/material/Portal";
+import Snackbar from "@mui/material/Snackbar";
 import { useTheme } from "@mui/material/styles";
+import Tooltip from "@mui/material/Tooltip";
 import Image from "next/image";
+import { useState } from "react";
+import { useAppleMusic } from "@/contexts/AppleMusicContext";
 import AppleMusicIcon from "@/icon/AppleMusicIcon";
 import { type PlayerItem, PlayerType } from "./types";
 
@@ -35,8 +44,63 @@ export default function PlayerControls({
 	setIsAudio,
 }: PlayerControlsProps) {
 	const theme = useTheme();
+	const musicKit = useAppleMusic();
+	const [addingToLibrary, setAddingToLibrary] = useState(false);
+	const [addedCatalogIds, setAddedCatalogIds] = useState<Set<string>>(
+		() => new Set(),
+	);
+	const [feedback, setFeedback] = useState<{
+		open: boolean;
+		message: string;
+		severity: "success" | "error";
+	}>({ open: false, message: "", severity: "success" });
 
 	if (!isFullscreen) return null;
+
+	const catalogId = playerItem.catalogId;
+	const isAlreadyInLibrary = Boolean(
+		playerItem.isLibrary || (catalogId && addedCatalogIds.has(catalogId)),
+	);
+	const canAddToLibrary = Boolean(
+		playerType === PlayerType.AppleMusic &&
+			musicKit.instance?.isAuthorized &&
+			!musicKit.instance?.previewOnly &&
+			catalogId,
+	);
+
+	const handleAddToLibrary = async () => {
+		const instance = musicKit.instance;
+		if (!instance || !catalogId || addingToLibrary || isAlreadyInLibrary) {
+			return;
+		}
+		setAddingToLibrary(true);
+		try {
+			await instance.api.music(
+				"/v1/me/library",
+				{ "ids[songs]": catalogId },
+				{ fetchOptions: { method: "POST" } },
+			);
+			setAddedCatalogIds((prev) => {
+				const next = new Set(prev);
+				next.add(catalogId);
+				return next;
+			});
+			setFeedback({
+				open: true,
+				message: `「${playerItem.title ?? "楽曲"}」をライブラリに追加しました`,
+				severity: "success",
+			});
+		} catch (err) {
+			console.error("Failed to add song to Apple Music library:", err);
+			setFeedback({
+				open: true,
+				message: "ライブラリへの追加に失敗しました",
+				severity: "error",
+			});
+		} finally {
+			setAddingToLibrary(false);
+		}
+	};
 
 	return (
 		<Box
@@ -108,21 +172,58 @@ export default function PlayerControls({
 			)}
 
 			{playerType === PlayerType.AppleMusic && (
-				<IconButton
-					sx={{ marginY: 1 }}
-					component="a"
-					href={
-						playerItem.url ||
-						`https://music.apple.com/jp/search?term=${encodeURIComponent(
-							title ?? "",
-						)}`
-					}
-					target="_blank"
-					rel="noopener noreferrer"
-					aria-label="Apple Musicで開く"
-				>
-					<AppleMusicIcon />
-				</IconButton>
+				<>
+					<IconButton
+						sx={{ marginY: 1 }}
+						component="a"
+						href={
+							playerItem.url ||
+							`https://music.apple.com/jp/search?term=${encodeURIComponent(
+								title ?? "",
+							)}`
+						}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Apple Musicで開く"
+					>
+						<AppleMusicIcon />
+					</IconButton>
+
+					{canAddToLibrary && (
+						<Tooltip
+							title={
+								isAlreadyInLibrary ? "ライブラリに追加済み" : "ライブラリに追加"
+							}
+						>
+							<Box
+								component="span"
+								sx={{
+									display: "inline-flex",
+									alignItems: "center",
+								}}
+							>
+								<IconButton
+									sx={{ marginY: 1 }}
+									onClick={handleAddToLibrary}
+									disabled={addingToLibrary || isAlreadyInLibrary}
+									aria-label={
+										isAlreadyInLibrary
+											? "ライブラリに追加済み"
+											: "ライブラリに追加"
+									}
+								>
+									{addingToLibrary ? (
+										<CircularProgress size={20} />
+									) : isAlreadyInLibrary ? (
+										<CheckIcon color="primary" />
+									) : (
+										<AddIcon />
+									)}
+								</IconButton>
+							</Box>
+						</Tooltip>
+					)}
+				</>
 			)}
 
 			<Box sx={{ flexGrow: 1 }} />
@@ -135,6 +236,25 @@ export default function PlayerControls({
 				/>
 			</IconButton>
 			<Box sx={{ flexGrow: 0.02 }} />
+
+			<Portal>
+				<Snackbar
+					open={feedback.open}
+					autoHideDuration={3000}
+					onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
+					anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+					sx={{ zIndex: 2000 }}
+				>
+					<Alert
+						onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
+						severity={feedback.severity}
+						variant="filled"
+						sx={{ width: "100%" }}
+					>
+						{feedback.message}
+					</Alert>
+				</Snackbar>
+			</Portal>
 		</Box>
 	);
 }

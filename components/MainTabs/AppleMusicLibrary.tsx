@@ -1,6 +1,8 @@
 "use client";
 
+import AddIcon from "@mui/icons-material/Add";
 import AlbumIcon from "@mui/icons-material/Album";
+import CheckIcon from "@mui/icons-material/Check";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import {
@@ -11,6 +13,11 @@ import {
 	CardActionArea,
 	CardContent,
 	Chip,
+	CircularProgress,
+	IconButton,
+	Portal,
+	Snackbar,
+	Tooltip,
 	Typography,
 } from "@mui/material";
 import Image from "next/image";
@@ -80,6 +87,17 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 	});
 	const [playingAlbumId, setPlayingAlbumId] = useState<string | null>(null);
 	const [reloadTrigger, setReloadTrigger] = useState(0);
+	const [addingAlbumIds, setAddingAlbumIds] = useState<Set<string>>(
+		() => new Set(),
+	);
+	const [addedAlbumIds, setAddedAlbumIds] = useState<Set<string>>(
+		() => new Set(),
+	);
+	const [feedback, setFeedback] = useState<{
+		open: boolean;
+		message: string;
+		severity: "success" | "error";
+	}>({ open: false, message: "", severity: "success" });
 
 	// Entity ID -> Apple Music Artist ID マップ
 	const appleMusicArtistIdByEntity = useMemo(() => {
@@ -335,6 +353,59 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 		[musicKit.instance],
 	);
 
+	const handleAddAlbumToLibrary = useCallback(
+		async (e: React.MouseEvent, album: MediaItem) => {
+			e.stopPropagation();
+			const instance = musicKit.instance;
+			if (
+				!instance?.isAuthorized ||
+				instance.previewOnly ||
+				addingAlbumIds.has(album.id) ||
+				addedAlbumIds.has(album.id)
+			) {
+				return;
+			}
+
+			setAddingAlbumIds((prev) => {
+				const next = new Set(prev);
+				next.add(album.id);
+				return next;
+			});
+
+			try {
+				await instance.api.music(
+					"/v1/me/library",
+					{ "ids[albums]": album.id },
+					{ fetchOptions: { method: "POST" } },
+				);
+				setAddedAlbumIds((prev) => {
+					const next = new Set(prev);
+					next.add(album.id);
+					return next;
+				});
+				setFeedback({
+					open: true,
+					message: `「${album.attributes?.name ?? "アルバム"}」をライブラリに追加しました`,
+					severity: "success",
+				});
+			} catch (err) {
+				console.error("Failed to add album to Apple Music library:", err);
+				setFeedback({
+					open: true,
+					message: "アルバムのライブラリ追加に失敗しました",
+					severity: "error",
+				});
+			} finally {
+				setAddingAlbumIds((prev) => {
+					const next = new Set(prev);
+					next.delete(album.id);
+					return next;
+				});
+			}
+		},
+		[musicKit.instance, addingAlbumIds, addedAlbumIds],
+	);
+
 	// 初期化エラーまたは未ログイン時
 	if (musicKit.error) {
 		return (
@@ -472,12 +543,18 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 						const artworkUrl = formatArtworkUrl(item.attributes?.artwork?.url);
 						const releaseYear = getReleaseYear(item.attributes?.releaseDate);
 						const isSelected = playingAlbumId === item.id;
+						const canAddAlbum =
+							item.type === AppleMusicTypes.albums &&
+							!musicKit.instance?.previewOnly;
+						const isAdded = addedAlbumIds.has(item.id);
+						const isAdding = addingAlbumIds.has(item.id);
 
 						return (
 							<Card
 								key={item.id}
 								variant="outlined"
 								sx={{
+									position: "relative",
 									borderRadius: 2,
 									overflow: "hidden",
 									borderColor: isSelected ? "primary.main" : undefined,
@@ -486,6 +563,54 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 									flexDirection: "column",
 								}}
 							>
+								{canAddAlbum && (
+									<Tooltip
+										title={
+											isAdded
+												? "ライブラリに追加済み"
+												: "アルバムをライブラリに追加"
+										}
+									>
+										<Box
+											sx={{
+												position: "absolute",
+												top: 8,
+												right: 8,
+												zIndex: 2,
+											}}
+										>
+											<IconButton
+												size="small"
+												disabled={isAdding || isAdded}
+												onClick={(e) => handleAddAlbumToLibrary(e, item)}
+												aria-label={
+													isAdded
+														? "ライブラリに追加済み"
+														: "アルバムをライブラリに追加"
+												}
+												sx={{
+													bgcolor: "rgba(0, 0, 0, 0.65)",
+													color: "#FFFFFF",
+													"&:hover": {
+														bgcolor: "rgba(0, 0, 0, 0.85)",
+													},
+													"&.Mui-disabled": {
+														bgcolor: "rgba(0, 0, 0, 0.65)",
+														color: isAdded ? "#4caf50" : "#FFFFFF",
+													},
+												}}
+											>
+												{isAdding ? (
+													<CircularProgress size={18} color="inherit" />
+												) : isAdded ? (
+													<CheckIcon fontSize="small" />
+												) : (
+													<AddIcon fontSize="small" />
+												)}
+											</IconButton>
+										</Box>
+									</Tooltip>
+								)}
 								<CardActionArea
 									onClick={() => handlePlayAlbum(item)}
 									sx={{
@@ -598,6 +723,25 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 					})}
 				</Box>
 			)}
+
+			<Portal>
+				<Snackbar
+					open={feedback.open}
+					autoHideDuration={3000}
+					onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
+					anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+					sx={{ zIndex: 2000 }}
+				>
+					<Alert
+						onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
+						severity={feedback.severity}
+						variant="filled"
+						sx={{ width: "100%" }}
+					>
+						{feedback.message}
+					</Alert>
+				</Snackbar>
+			</Portal>
 		</Box>
 	);
 }

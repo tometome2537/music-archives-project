@@ -19,11 +19,14 @@ export type PlayerItem = {
 	arHeight?: number; // 画面比率の高さ
 	artworkUrl?: string; // Apple Music等のアートワークURL
 	url?: string; // 楽曲ページ等の外部URL
+	catalogId?: string; // Apple MusicのカタログID（ライブラリ追加用）
+	isLibrary?: boolean; // Apple Musicのユーザーライブラリ内の楽曲かどうか
 	queueIndex?: number; // Apple Musicキュー内のインデックス
 	node?: React.ReactNode;
 };
 
 export type PlayerPlaylist = {
 	title?: string;
+	albumCatalogId?: string;
 	videos: PlayerItem[];
 };

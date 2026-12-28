@@ -5,14 +5,26 @@ import type { YouTubePlayerState } from "@/components/YouTubePlayerView";
 import type { MediaItem, useAppleMusic } from "@/contexts/AppleMusicContext";
 import { type PlayerItem, type PlayerPlaylist, PlayerType } from "./types";
 
+function extractAppleMusicCatalogId(item: MediaItem): string | undefined {
+	return (
+		item.attributes?.playParams?.catalogId ??
+		item.attributes?.playParams?.reportingId ??
+		(/^\d+$/.test(item.id) ? item.id : undefined)
+	);
+}
+
+function extractAppleMusicAlbumCatalogId(item: MediaItem): string | undefined {
+	const url = item.attributes?.url;
+	if (!url) return undefined;
+	const match = url.match(/\/album\/(?:[^/]+\/)?(\d+)/);
+	return match?.[1];
+}
+
 function buildAppleMusicSongUrl(item: MediaItem, storefront: string): string {
 	const directUrl = item.attributes?.url;
 	if (directUrl) return directUrl;
 
-	const catalogId =
-		item.attributes?.playParams?.catalogId ??
-		item.attributes?.playParams?.reportingId ??
-		(/^\d+$/.test(item.id) ? item.id : undefined);
+	const catalogId = extractAppleMusicCatalogId(item);
 
 	if (catalogId) {
 		return `https://music.apple.com/${storefront}/song/${catalogId}`;
@@ -43,6 +55,8 @@ function mapMediaItemToPlayerItem(
 			?.replace("{w}", "400")
 			.replace("{h}", "400"),
 		url: buildAppleMusicSongUrl(item, storefront),
+		catalogId: extractAppleMusicCatalogId(item),
+		isLibrary: Boolean(item.attributes?.playParams?.isLibrary),
 		queueIndex,
 	};
 }
@@ -75,8 +89,12 @@ export function useAppleMusicEvents(
 			}
 			const albumTitle =
 				validItems[0]?.attributes?.albumName?.trim() || "プレイリスト";
+			const albumCatalogId = validItems
+				.map((item) => extractAppleMusicAlbumCatalogId(item))
+				.find(Boolean);
 			setPlayerPlaylist({
 				title: albumTitle,
+				albumCatalogId,
 				videos: validItems.map((item, index) =>
 					mapMediaItemToPlayerItem(item, storefront, index),
 				),

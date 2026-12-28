@@ -28,6 +28,8 @@ interface MusicKitApi {
 		path: string,
 		queryParameters?: {
 			ids?: string[];
+			"ids[songs]"?: string;
+			"ids[albums]"?: string;
 			l?: string; // ローカライズ("en-us")
 			term?: string; // 検索ワード
 			types?: AppleMusicTypes;
@@ -37,8 +39,8 @@ interface MusicKitApi {
 			"filter[featured]"?: string; // ラジオ再生に使用。
 			"filter[identity]"?: string;
 		},
-		// options?: { fetchOptions?: {} },
-	): ResponseMusicApi;
+		options?: { fetchOptions?: RequestInit },
+	): Promise<ResponseMusicApi> | ResponseMusicApi;
 }
 
 interface PlaybackBitrate {
