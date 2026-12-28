@@ -59,13 +59,16 @@ export default function PlayerPlaylist({
 				style={{
 					display: "block",
 					width: "30%",
+					height: "100%",
+					minHeight: 0,
 				}}
 			>
 				<Box
 					style={{
 						overflowY: "auto",
-						maxHeight: "100vh",
-						paddingBottom: "25vh",
+						height: "100%",
+						maxHeight: "100%",
+						paddingBottom: "2em",
 					}}
 				>
 					<h3>{playerPlaylist.title}</h3>

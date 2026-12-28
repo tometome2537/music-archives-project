@@ -160,9 +160,10 @@ export default function PlayerView(props: PlayerProps) {
 				sx={{
 					position: isPlayerFullscreen ? "fixed" : "relative",
 					top: "0",
+					bottom: isPlayerFullscreen ? 0 : undefined,
 					display: isMobile ? "block" : "flex",
 					width: "100%",
-					height: "100%",
+					height: isPlayerFullscreen ? "auto" : "100%",
 					maxWidth: "100vw",
 					maxHeight: "100%",
 					backgroundColor: isPlayerFullscreen
@@ -194,7 +195,8 @@ export default function PlayerView(props: PlayerProps) {
 				{/* 左カラム */}
 				<Box
 					sx={{
-						display: isPlayerFullscreen ? "block" : "flex",
+						display: "flex",
+						flexDirection: isPlayerFullscreen ? "column" : "row",
 						width:
 							isPlayerFullscreen &&
 							!isMobile &&
@@ -202,8 +204,10 @@ export default function PlayerView(props: PlayerProps) {
 							playerPlaylist.videos.length !== 0
 								? "70%"
 								: "100%",
+						height: isPlayerFullscreen ? "100%" : undefined,
+						minHeight: isPlayerFullscreen ? 0 : undefined,
 						margin: isPlayerFullscreen ? "" : "0 auto",
-						justifyContent: "center",
+						justifyContent: isPlayerFullscreen ? "flex-start" : "center",
 					}}
 				>
 					{/* コントロールバー */}

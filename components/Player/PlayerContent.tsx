@@ -76,6 +76,7 @@ export default function PlayerContent({
 						margin: "0 auto",
 						maxWidth: "100%",
 						maxHeight: "100%",
+						flexShrink: 0,
 					}}
 					playerRadius={!(isMobile && isFullscreen && aspectRatio !== 1)}
 					setPlayer={setYouTubePlayer}
@@ -89,6 +90,7 @@ export default function PlayerContent({
 						margin: "0 auto",
 						maxWidth: "100%",
 						maxHeight: "100%",
+						flexShrink: 0,
 					}}
 				>
 					<Image

@@ -43,6 +43,7 @@ export default function PlayerControls({
 			sx={{
 				display: "flex",
 				alignContent: "left",
+				flexShrink: 0,
 				width: width,
 				maxWidth: "100%",
 				margin: "0 auto",

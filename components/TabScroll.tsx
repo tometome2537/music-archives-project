@@ -29,7 +29,7 @@ export default function useTabScroll(
 	setIsPlayerFullscreen: (value: React.SetStateAction<boolean>) => void,
 ) {
 	const theme = useTheme();
-	const { screenWidth, isMobile } = useBrowserInfoContext();
+	const { isMobile } = useBrowserInfoContext();
 
 	// 現在選択されているタブ
 	const [activeTab, setActiveTab] = useState<string>("");
@@ -149,14 +149,14 @@ export default function useTabScroll(
 				ref={scrollContainerRef}
 				sx={{
 					// ブラウザ画面の横幅ぴったりで親要素を展開。横スクロールを可能にする。
-					width: screenWidth,
+					width: "100%",
 					overflowX: "scroll",
 				}}
 			>
 				<Box
 					sx={{
-						// Viewの数だけ横に並べる。横幅はViewの数×ブラウザ画面の横幅。
-						width: tabMaps.length * screenWidth,
+						// Viewの数だけ横に並べる。
+						width: "100%",
 						display: "flex",
 					}}
 				>
@@ -164,8 +164,8 @@ export default function useTabScroll(
 						<Box
 							key={x.value}
 							sx={{
-								// flexShrink: 0,
-								width: "100vw",
+								flex: "0 0 100%",
+								width: "100%",
 								height: "100vh",
 								// ↓ tabViewの縦スクロールを切るのに必要。
 								overflowY: "scroll",
