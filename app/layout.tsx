@@ -40,6 +40,12 @@ export const metadata: Metadata = {
 	icons: {
 		icon: "/favicon.ico",
 		apple: "/apple-touch-icon.png",
+		other: [
+			{
+				rel: "apple-music-app-icon",
+				url: "https://music-archives-project.vercel.app/icon_1024x1024.jpg",
+			},
+		],
 	},
 	openGraph: {
 		title: title,
