@@ -41,8 +41,10 @@ export default function PlayerInfo({
 				maxWidth: "100%",
 				margin: "0 auto",
 				display: isPlayerFullscreen ? "block" : "none",
+				flex: 1,
+				minHeight: 0,
 				overflowY: "auto",
-				maxHeight: "50vh",
+				paddingBottom: 2,
 			}}
 		>
 			{/* 動画タイトル */}
@@ -88,6 +90,8 @@ export default function PlayerInfo({
 					isFullscreen={isPlayerFullscreen}
 					isMobile={isMobile}
 					playerPlaylist={playerPlaylist}
+					currentMediaId={playerItem.mediaId}
+					currentQueueIndex={playerItem.queueIndex}
 					setPlayerItem={setPlayerItem}
 				/>
 			)}

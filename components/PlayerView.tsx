@@ -61,6 +61,8 @@ export default function PlayerView(props: PlayerProps) {
 	);
 	const [isAudio, setIsAudio] = useState<boolean>(false);
 	const [repeat, setRepeat] = useState<boolean>(false);
+	const [isAppleMusicPlaying, setIsAppleMusicPlaying] =
+		useState<boolean>(false);
 	// 音声/動画を切り替えた瞬間の再生位置。別の曲には引き継がない。
 	const [audioVideoResume, setAudioVideoResume] = useState<{
 		mediaId: string;
@@ -72,7 +74,12 @@ export default function PlayerView(props: PlayerProps) {
 	);
 
 	// カスタムフックを使用
-	useAppleMusicEvents(musicKit, setPlayerItem, setPlayerPlaylist);
+	useAppleMusicEvents(
+		musicKit,
+		setPlayerItem,
+		setPlayerPlaylist,
+		setIsAppleMusicPlaying,
+	);
 
 	// プレイヤー切り替え処理
 	usePlayerSwitching(
@@ -148,11 +155,16 @@ export default function PlayerView(props: PlayerProps) {
 
 	// Apple Music用アートワーク情報
 	const artworkUrl =
+		playerItem.artworkUrl ||
 		musicKit.instance?.nowPlayingItem?.attributes.artwork?.url
 			.replace("{w}", "400")
-			.replace("{h}", "400") ?? "";
+			.replace("{h}", "400") ||
+		"";
 
-	const artworkAlt = musicKit.instance?.nowPlayingItem?.attributes.name ?? "";
+	const artworkAlt =
+		playerItem.title ||
+		musicKit.instance?.nowPlayingItem?.attributes.name ||
+		"";
 
 	return (
 		<Box sx={{ overflowY: isPlayerFullscreen ? "hidden" : "auto" }}>
@@ -160,9 +172,10 @@ export default function PlayerView(props: PlayerProps) {
 				sx={{
 					position: isPlayerFullscreen ? "fixed" : "relative",
 					top: "0",
+					bottom: isPlayerFullscreen ? 0 : undefined,
 					display: isMobile ? "block" : "flex",
 					width: "100%",
-					height: "100%",
+					height: isPlayerFullscreen ? "auto" : "100%",
 					maxWidth: "100vw",
 					maxHeight: "100%",
 					backgroundColor: isPlayerFullscreen
@@ -194,7 +207,8 @@ export default function PlayerView(props: PlayerProps) {
 				{/* 左カラム */}
 				<Box
 					sx={{
-						display: isPlayerFullscreen ? "block" : "flex",
+						display: "flex",
+						flexDirection: isPlayerFullscreen ? "column" : "row",
 						width:
 							isPlayerFullscreen &&
 							!isMobile &&
@@ -202,8 +216,10 @@ export default function PlayerView(props: PlayerProps) {
 							playerPlaylist.videos.length !== 0
 								? "70%"
 								: "100%",
+						height: isPlayerFullscreen ? "100%" : undefined,
+						minHeight: isPlayerFullscreen ? 0 : undefined,
 						margin: isPlayerFullscreen ? "" : "0 auto",
-						justifyContent: "center",
+						justifyContent: isPlayerFullscreen ? "flex-start" : "center",
 					}}
 				>
 					{/* コントロールバー */}
@@ -229,6 +245,7 @@ export default function PlayerView(props: PlayerProps) {
 						youTubePlayer={youTubePlayer}
 						setYouTubePlayer={setYouTubePlayer}
 						setYouTubePlayerState={setYouTubePlayerState}
+						isAppleMusicPlaying={isAppleMusicPlaying}
 						setIsFullscreen={setIsPlayerFullscreen}
 						artworkUrl={artworkUrl}
 						artworkAlt={artworkAlt}
@@ -258,6 +275,8 @@ export default function PlayerView(props: PlayerProps) {
 						isFullscreen={isPlayerFullscreen}
 						isMobile={isMobile}
 						playerPlaylist={playerPlaylist}
+						currentMediaId={playerItem.mediaId}
+						currentQueueIndex={playerItem.queueIndex}
 						setPlayerItem={setPlayerItem}
 					/>
 				)}
