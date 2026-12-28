@@ -515,6 +515,13 @@ export default function RootLayout() {
 		};
 	}, []);
 
+	const showPlayerFullscreen = isPlayerFullscreen && Boolean(playerItem?.type);
+	const footerTop = showPlayerFullscreen
+		? isMobile
+			? "0"
+			: `${navbarHeight ?? 0}px`
+		: "auto";
+
 	return (
 		<Fragment>
 			<Navbar
@@ -581,13 +588,13 @@ export default function RootLayout() {
 				component="footer"
 				sx={{
 					bottom: 0,
-					top: "auto",
+					top: footerTop,
 					background: "transparent",
 					boxShadow: "none",
 				}}
 				style={{
 					// ↓ ブラウザの動作に応じて位置を調節するために必要(?)
-					top: "auto",
+					top: footerTop,
 					bottom: 0,
 				}}
 			>
@@ -599,14 +606,6 @@ export default function RootLayout() {
 					setPlayerPlaylist={setPlayerPlaylist}
 					isPlayerFullscreen={isPlayerFullscreen}
 					setIsPlayerFullscreen={setIsPlayerFullscreen}
-					style={{
-						// ↓ header(Navbar)の分上に余白を作る。
-						top: isPlayerFullscreen
-							? isMobile
-								? "0"
-								: `${navbarHeight}px`
-							: "auto",
-					}}
 				/>
 				{/* タブ切り替えボタン */}
 				{tabs()}

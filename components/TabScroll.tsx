@@ -247,7 +247,14 @@ export default function useTabScroll(
 		return (
 			<>
 				{tabMaps.length >= 2 && (
-					<Container disableGutters sx={{ minWidth: "100vw" }}>
+					<Container
+						disableGutters
+						sx={{
+							minWidth: "100vw",
+							flexShrink: 0,
+							backgroundColor: theme.palette.background.paper,
+						}}
+					>
 						<Tabs
 							value={Math.max(activeTabIndex, 0)}
 							variant="fullWidth"

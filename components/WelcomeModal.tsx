@@ -25,7 +25,6 @@ import AppleMusicIcon from "@/icon/AppleMusicIcon";
 
 const WELCOME_MODAL_STORAGE_KEY = "welcome";
 const WELCOME_MODAL_VERSION: string = "2026/12/28";
-const APPLE_MUSIC_COLOR = "#FA243C";
 
 const APPLE_MUSIC_FEATURES = [
 	{
@@ -137,6 +136,9 @@ export default function WelcomeModal({
 
 	const isDark = theme.palette.mode === "dark";
 	const canSignIn = musicKit.isReady && Boolean(musicKit.instance);
+	const primaryButtonBg = isDark ? "#FFFFFF" : "#111111";
+	const primaryButtonColor = isDark ? "#000000" : "#FFFFFF";
+	const primaryButtonHoverBg = isDark ? "#E0E0E0" : "#333333";
 
 	return (
 		<Dialog
@@ -162,8 +164,8 @@ export default function WelcomeModal({
 					pt: 3,
 					pb: 2,
 					background: isDark
-						? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.22)} 0%, ${alpha(APPLE_MUSIC_COLOR, 0.14)} 100%)`
-						: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(APPLE_MUSIC_COLOR, 0.08)} 100%)`,
+						? `linear-gradient(135deg, ${alpha("#FFFFFF", 0.08)} 0%, ${alpha("#FFFFFF", 0.02)} 100%)`
+						: `linear-gradient(135deg, ${alpha("#000000", 0.06)} 0%, ${alpha("#000000", 0.02)} 100%)`,
 					borderBottom: `1px solid ${theme.palette.divider}`,
 				}}
 			>
@@ -222,8 +224,8 @@ export default function WelcomeModal({
 						sx={{
 							p: 2.5,
 							borderRadius: 2.5,
-							border: `1px solid ${alpha(theme.palette.primary.main, isDark ? 0.4 : 0.3)}`,
-							bgcolor: alpha(theme.palette.primary.main, isDark ? 0.12 : 0.06),
+							border: `1px solid ${alpha(theme.palette.text.primary, isDark ? 0.24 : 0.16)}`,
+							bgcolor: alpha(theme.palette.text.primary, isDark ? 0.06 : 0.04),
 							textAlign: "center",
 						}}
 					>
@@ -234,8 +236,8 @@ export default function WelcomeModal({
 								mx: "auto",
 								mb: 1.5,
 								borderRadius: "50%",
-								bgcolor: theme.palette.primary.main,
-								color: theme.palette.primary.contrastText,
+								bgcolor: theme.palette.text.primary,
+								color: theme.palette.background.paper,
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "center",
@@ -257,7 +259,7 @@ export default function WelcomeModal({
 						{musicKit.instance?.previewOnly && (
 							<Typography
 								variant="caption"
-								color="warning.main"
+								color="text.secondary"
 								sx={{ display: "block", mt: 1.25 }}
 							>
 								※ Apple Music
@@ -271,8 +273,11 @@ export default function WelcomeModal({
 							sx={{
 								p: 2,
 								borderRadius: 2.5,
-								border: `1px solid ${alpha(APPLE_MUSIC_COLOR, isDark ? 0.35 : 0.25)}`,
-								bgcolor: alpha(APPLE_MUSIC_COLOR, isDark ? 0.1 : 0.04),
+								border: `1px solid ${alpha(theme.palette.text.primary, isDark ? 0.2 : 0.14)}`,
+								bgcolor: alpha(
+									theme.palette.text.primary,
+									isDark ? 0.05 : 0.03,
+								),
 							}}
 						>
 							<Stack
@@ -305,10 +310,10 @@ export default function WelcomeModal({
 													p: 0.75,
 													borderRadius: 1.5,
 													bgcolor: alpha(
-														APPLE_MUSIC_COLOR,
-														isDark ? 0.2 : 0.12,
+														theme.palette.text.primary,
+														isDark ? 0.12 : 0.08,
 													),
-													color: APPLE_MUSIC_COLOR,
+													color: "text.primary",
 													display: "flex",
 													alignItems: "center",
 													justifyContent: "center",
@@ -336,7 +341,21 @@ export default function WelcomeModal({
 						</Box>
 
 						{(authError || musicKit.error) && (
-							<Alert severity="warning" sx={{ mt: 2 }}>
+							<Alert
+								severity="warning"
+								sx={{
+									mt: 2,
+									bgcolor: alpha(
+										theme.palette.text.primary,
+										isDark ? 0.08 : 0.05,
+									),
+									color: "text.primary",
+									border: `1px solid ${alpha(theme.palette.text.primary, isDark ? 0.2 : 0.14)}`,
+									"& .MuiAlert-icon": {
+										color: "text.primary",
+									},
+								}}
+							>
 								{authError ??
 									"現在Apple Musicの初期化に失敗しました。後から左上のメニューよりサインインをお試しください。"}
 							</Alert>
@@ -372,15 +391,15 @@ export default function WelcomeModal({
 							variant="contained"
 							fullWidth
 							onClick={handleNavigateToAppleMusic}
-							startIcon={<AppleMusicIcon sx={{ color: "#FFFFFF" }} />}
+							startIcon={<AppleMusicIcon />}
 							sx={{
 								py: 1.1,
 								fontWeight: 700,
 								borderRadius: 2,
-								bgcolor: APPLE_MUSIC_COLOR,
-								color: "#FFFFFF",
+								bgcolor: primaryButtonBg,
+								color: primaryButtonColor,
 								"&:hover": {
-									bgcolor: "#d91c32",
+									bgcolor: primaryButtonHoverBg,
 								},
 							}}
 						>
@@ -411,21 +430,21 @@ export default function WelcomeModal({
 								isAuthorizing || (!musicKit.isReady && !musicKit.error) ? (
 									<CircularProgress size={18} color="inherit" />
 								) : (
-									<AppleMusicIcon sx={{ color: "#FFFFFF" }} />
+									<AppleMusicIcon />
 								)
 							}
 							sx={{
 								py: 1.1,
 								fontWeight: 700,
 								borderRadius: 2,
-								bgcolor: APPLE_MUSIC_COLOR,
-								color: "#FFFFFF",
+								bgcolor: primaryButtonBg,
+								color: primaryButtonColor,
 								"&:hover": {
-									bgcolor: "#d91c32",
+									bgcolor: primaryButtonHoverBg,
 								},
 								"&.Mui-disabled": {
-									bgcolor: alpha(APPLE_MUSIC_COLOR, 0.45),
-									color: alpha("#FFFFFF", 0.85),
+									bgcolor: alpha(primaryButtonBg, 0.35),
+									color: alpha(primaryButtonColor, 0.7),
 								},
 							}}
 						>
