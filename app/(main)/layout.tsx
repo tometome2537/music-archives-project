@@ -22,6 +22,7 @@ import type { PlayerItem, PlayerPlaylist } from "@/components/Player/types";
 import PlayerView from "@/components/PlayerView";
 import type { TabMap } from "@/components/TabScroll";
 import useTabScroll from "@/components/TabScroll";
+import WelcomeModal from "@/components/WelcomeModal";
 import type {
 	BelongHistory,
 	Entity,
@@ -317,12 +318,17 @@ export default function RootLayout() {
 		[entitySearchSuggestions],
 	);
 
+	const handleNavigateToAppleMusicTab = useCallback(() => {
+		setIsPlayerFullscreen(false);
+		setActiveTabRef.current("AppleMusic");
+	}, []);
+
 	// useMemoでタブ設定を作成
 	const tabMaps: TabMap[] = react.useMemo(() => {
 		const list = [
 			{
 				value: "link",
-				icon: <AccountBox />,
+				icon: <AccountBox sx={{ color: "primary.main" }} />,
 				label: "リンク集",
 				children: (
 					<LinkTab
@@ -605,6 +611,7 @@ export default function RootLayout() {
 				{/* タブ切り替えボタン */}
 				{tabs()}
 			</AppBar>
+			<WelcomeModal onNavigateToAppleMusic={handleNavigateToAppleMusicTab} />
 		</Fragment>
 	);
 }
