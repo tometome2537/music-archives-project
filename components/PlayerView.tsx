@@ -167,15 +167,23 @@ export default function PlayerView(props: PlayerProps) {
 		"";
 
 	return (
-		<Box sx={{ overflowY: isPlayerFullscreen ? "hidden" : "auto" }}>
+		<Box
+			sx={{
+				overflowY: isPlayerFullscreen ? "hidden" : "auto",
+				flex: isPlayerFullscreen ? 1 : undefined,
+				minHeight: isPlayerFullscreen ? 0 : undefined,
+				display: isPlayerFullscreen ? "flex" : undefined,
+				flexDirection: isPlayerFullscreen ? "column" : undefined,
+			}}
+		>
 			<Box
 				sx={{
-					position: isPlayerFullscreen ? "fixed" : "relative",
-					top: "0",
-					bottom: isPlayerFullscreen ? 0 : undefined,
+					position: "relative",
 					display: isMobile ? "block" : "flex",
+					flex: isPlayerFullscreen ? 1 : undefined,
+					minHeight: isPlayerFullscreen ? 0 : undefined,
 					width: "100%",
-					height: isPlayerFullscreen ? "auto" : "100%",
+					height: "100%",
 					maxWidth: "100vw",
 					maxHeight: "100%",
 					backgroundColor: isPlayerFullscreen
