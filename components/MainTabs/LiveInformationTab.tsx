@@ -1,4 +1,3 @@
-import { Typography } from "@mui/material";
 import { Fragment } from "react";
 import { useApiDataContext } from "@/contexts/ApiDataContext";
 import { EventCard } from "../LiveInformation/EventCard";
@@ -8,16 +7,15 @@ export function LiveInformationTab() {
 
 	return (
 		<Fragment>
-			{/* イベント一覧 */}
-			<Typography variant="h6" sx={{ mb: 2 }}>
-				イベント情報
-			</Typography>
+			<h2 className="mb-4 pt-4 text-xl font-bold">イベント情報</h2>
 			{apiData.LiveInformation.data.length > 0 ? (
 				apiData.LiveInformation.data.map((event) => (
 					<EventCard key={event.id} event={event} />
 				))
 			) : (
-				<Typography>イベント情報はありません</Typography>
+				<p className="text-sm text-neutral-500 dark:text-neutral-400">
+					イベント情報はありません
+				</p>
 			)}
 		</Fragment>
 	);

@@ -1,8 +1,4 @@
-import GradeIcon from "@mui/icons-material/Grade";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
+import { Star } from "lucide-react";
 import Image from "next/image";
 
 interface SpecialThanksSectionProps {
@@ -11,60 +7,50 @@ interface SpecialThanksSectionProps {
 
 export function SpecialThanksSection({ onClose }: SpecialThanksSectionProps) {
 	return (
-		<>
-			<ListItem disablePadding>
-				<ListItemButton onClick={onClose}>
-					<ListItemText
-						primary="Special Thanks"
-						slotProps={{
-							primary: {
-								sx: { fontSize: "1.3rem" },
-							},
-						}}
-					/>
-				</ListItemButton>
-			</ListItem>
+		<div className="space-y-0.5 px-2">
+			<button
+				type="button"
+				onClick={onClose}
+				className="w-full cursor-pointer rounded-2xl px-3 py-2 text-left text-base font-bold transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				Special Thanks
+			</button>
 
-			<ListItem disablePadding>
-				<ListItemButton component="a" href="https://sssapi.app" target="_blank">
-					<ListItemIcon>
-						<Image
-							src="/sssapi_logo.png"
-							alt="SSSAPI ロゴ"
-							width={25}
-							height={25}
-							style={{
-								borderRadius: "20%",
-							}}
-						/>
-					</ListItemIcon>
-					<ListItemText
-						style={{
-							whiteSpace: "pre-line",
-						}}
-						primary={"SSSAPI"}
-						secondary={
+			<a
+				href="https://sssapi.app"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-start gap-3 rounded-2xl px-3 py-2.5 text-sm transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<Image
+					src="/sssapi_logo.png"
+					alt="SSSAPI ロゴ"
+					width={25}
+					height={25}
+					className="mt-0.5 shrink-0 rounded-md"
+				/>
+				<div>
+					<div className="font-medium">SSSAPI</div>
+					<div className="mt-0.5 whitespace-pre-line text-xs text-neutral-500 dark:text-neutral-400">
+						{
 							"当サイトではSSSAPI様のサービスを利用させていただいています。\nここに感謝の意を表します。"
 						}
-					/>
-				</ListItemButton>
-			</ListItem>
+					</div>
+				</div>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton onClick={onClose}>
-					<ListItemIcon>
-						<GradeIcon sx={{ color: "rgb(227, 220, 18)" }} />
-					</ListItemIcon>
-					<ListItemText
-						style={{
-							whiteSpace: "pre-line",
-						}}
-						secondary={
-							"その他情報提供・バグ報告してくださった方々\n本当にありがとうございます。"
-						}
-					/>
-				</ListItemButton>
-			</ListItem>
-		</>
+			<button
+				type="button"
+				onClick={onClose}
+				className="flex w-full cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<Star className="mt-0.5 size-5 shrink-0 fill-yellow-400 text-yellow-400" />
+				<div className="whitespace-pre-line text-xs text-neutral-500 dark:text-neutral-400">
+					{
+						"その他情報提供・バグ報告してくださった方々\n本当にありがとうございます。"
+					}
+				</div>
+			</button>
+		</div>
 	);
 }

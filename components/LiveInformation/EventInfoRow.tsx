@@ -1,4 +1,3 @@
-import { Box, Typography } from "@mui/material";
 import type React from "react";
 
 interface EventInfoRowProps {
@@ -7,10 +6,8 @@ interface EventInfoRowProps {
 }
 
 export const EventInfoRow = ({ label, children }: EventInfoRowProps) => (
-	<Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-		<Typography sx={{ variant: "body2", fontWeight: "bold" }}>
-			{label}:
-		</Typography>
+	<div className="flex flex-wrap items-center gap-2 text-sm">
+		<span className="font-bold">{label}:</span>
 		{children}
-	</Box>
+	</div>
 );

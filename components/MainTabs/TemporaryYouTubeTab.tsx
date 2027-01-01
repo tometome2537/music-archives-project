@@ -1,7 +1,7 @@
-import { Box } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import LoadingPage from "@/components/LoadingPage";
+import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import type { MultiSearchBarSearchSuggestion } from "@/components/Navbar/SearchBar/MultiSearchBar";
 import type { InputValue } from "@/components/Navbar/SearchBar/SearchBar";
 import searchBarExternalChip from "@/components/Navbar/SearchBar/SearchBarExternalChip";
@@ -35,33 +35,22 @@ enum LoadingState {
 }
 
 export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
-	// apiDataを取得
 	const apiData = useApiDataContext();
-	// ブラウザ情報を取得
 	const { isMobile } = useBrowserInfoContext();
 
-	// APIで取得した全データを格納
 	const [apiDataVideo, setApiDataVideo] = useState<Video[]>([]);
-	// 検索結果の動画一覧
 	const [resultVideo, setResultVideo] = useState<Video[] | null>(null);
-	// YTMのAPI結果
-	// 型定義を修正
 	const [artistYTM, setArtistYTM] = useState<string | null>(null);
 
 	const [albums, setAlbums] = useState<
 		NonNullable<V1YoutubeReleasesGet200Response["releases"]>
 	>([]);
 
-	// API通信中かどうか
 	const [loading, setLoading] = useState<LoadingState>(LoadingState.Loading);
-	// API通信でエラーが出たかどうか
 	const [error, setError] = useState<string | null>(null);
 
-	// APIからイベントデータを取得
 	const fetchEvents = useCallback(async () => {
 		try {
-			// Video取得
-			// 最初の15件を取得
 			const fastParams = {
 				filter__channelTitle__contains: "ぷらそにか",
 				filter__privacyStatus__exact: "public",
@@ -70,10 +59,8 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 			};
 			const fastData = await apiData.Video.getDataWithParams(fastParams);
 			setApiDataVideo(fastData);
-			// 仮だけどローディングを解除
 			setLoading(LoadingState.FastLoaded);
 
-			// そのあと全てを取得
 			const slowParams = {
 				filter__channelTitle__contains: "ぷらそにか",
 				filter__privacyStatus__exact: "public",
@@ -82,9 +69,8 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 			};
 			const restData = await apiData.Video.getDataWithParams(slowParams);
 			setApiDataVideo((data) => data.concat(restData));
-			setLoading(LoadingState.AllLoaded); // ローディングを解除
+			setLoading(LoadingState.AllLoaded);
 
-			// 重複を削除
 			setApiDataVideo((data) =>
 				data.filter(
 					(x: Video, i: number, self: Video[]) =>
@@ -92,20 +78,16 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 				),
 			);
 		} catch (err) {
-			setError((err as Error).message); // エラーを表示
-			setLoading(LoadingState.AllLoaded); // ローディングを解除
+			setError((err as Error).message);
+			setLoading(LoadingState.AllLoaded);
 		}
 	}, [apiData.Video.getDataWithParams]);
 
-	// API通信を定義
 	useEffect(() => {
 		fetchEvents();
 	}, [fetchEvents]);
 
-	// サーチバーの値を取得し結果を表示。
 	useEffect(() => {
-		// 最初はapiDataVideoが空だから何もしない
-		// これがないとAPIからデータを取得する前に結果が0と表示されてしまう
 		if (apiDataVideo.length === 0) {
 			setLoading(LoadingState.AllLoaded);
 			return;
@@ -113,48 +95,40 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 
 		setLoading(LoadingState.Loading);
 		const result = apiDataVideo.filter((item) => {
-			// shortは非表示
 			if (item.short === true) {
 				return false;
 			}
 
-			// 各inputValueに対してすべての条件を確認
 			for (const inputValue of props.inputValue) {
 				if (inputValue.categoryId === "YouTubeChannel") {
-					// YouTubeチャンネルの条件を満たさなければfalse
 					if (item.channelId !== inputValue.value) {
 						return false;
 					}
 				}
 				if (inputValue.categoryId === "actor") {
-					// 出演者の条件を満たさなければfalse
 					if (!item.person?.match(inputValue.value)) {
 						return false;
 					}
 				}
 
 				if (inputValue.categoryId === "organization") {
-					// 組織の条件を満たさなければfalse
 					if (!item.organization?.match(inputValue.value)) {
 						return false;
 					}
 				}
 
 				if (inputValue.categoryId === "title") {
-					// タイトルの条件を満たさなければfalse
 					if (!item.title?.match(inputValue.value)) {
 						return false;
 					}
 				}
 
 				if (inputValue.categoryId === "") {
-					// 出演者、タイトル、概要欄の条件を満たさなければfalse
 					if (
 						!(
 							item.person?.match(inputValue.value) ||
 							item.title?.match(inputValue.value) ||
 							(item.apiData &&
-								// JSON.parse(item.apiData).snippet.description &&
 								JSON.parse(item.apiData).snippet.description?.match(
 									inputValue.value,
 								))
@@ -165,10 +139,8 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 				}
 
 				if (inputValue.categoryId === "description") {
-					// 概要欄の条件を満たさなければfalse
 					if (
 						item.apiData &&
-						// JSON.parse(item.apiData).snippet.description &&
 						!JSON.parse(item.apiData).snippet.description?.match(
 							inputValue.value,
 						)
@@ -178,10 +150,8 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 				}
 
 				if (inputValue.categoryId === "musicArtistName") {
-					// タイトルの条件を満たさなければfalse
 					if (
 						!item.title?.match(inputValue.value) ||
-						// ↓ Official髭男dism要検証 (To Do)
 						(item.tagText && !item.tagText?.match(inputValue.value))
 					) {
 						return false;
@@ -189,18 +159,15 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 				}
 
 				if (inputValue.categoryId === "musicTitle") {
-					// タイトルの条件を満たさなければfalse
 					if (!item.title?.match(inputValue.value)) {
 						return false;
 					}
 				}
 
 				if (inputValue.value === "ぷらっとみゅーじっく♪") {
-					// タイトルの条件を満たさなければfalse
 					if (!item.title?.match(/ぷらそにか/)) {
 						return false;
 					}
-					// 概要欄の条件を満たさなければfalse
 					if (
 						item.apiData &&
 						!JSON.parse(item.apiData).snippet.description?.match(
@@ -212,7 +179,6 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 				}
 
 				if (inputValue.value === "ぷらそにか(original)") {
-					// タイトルの条件を満たさなければfalse
 					if (!item.title?.match(/ぷらそにか/)) {
 						return false;
 					}
@@ -234,7 +200,6 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 		const res = await youtubeApi.v1YoutubeReleasesGet({
 			channelid: channelId,
 		});
-		// アルバムを前に並び替える。
 		const sortAlbums = (res.releases ?? []).slice().sort((a, b) => {
 			const aIncludes = a.type?.includes("album") ? -1 : 1;
 			const bIncludes = b.type?.includes("album") ? -1 : 1;
@@ -243,19 +208,14 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 		setAlbums(sortAlbums);
 	}, []);
 
-	// YouTubeMusicの楽曲を表示する
 	useEffect(() => {
-		// トピックチャンネル
 		const YMTopicAccounts: YouTubeAccount[] =
 			apiData.YouTubeAccount.data.filter((item) => item.topic);
-		// official artist account
 		const YMOACAccounts: YouTubeAccount[] = apiData.YouTubeAccount.data.filter(
 			(item) => item.officialArtistChannel,
 		);
 
-		// 各inputValueに対してすべての条件を確認
 		props.inputValue.find((inputValue) => {
-			// トピックチャンネルの方が取得できる情報量が多い。
 			if (
 				inputValue.categoryId === "actor" ||
 				inputValue.categoryId === "organization"
@@ -293,55 +253,43 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 		}
 	}, [apiData.YouTubeAccount.data, props.inputValue, fetchReleases]);
 
-	// ローディング中
 	if (apiDataVideo.length === 0 && loading === LoadingState.Loading) {
 		return <LoadingPage />;
 	}
-	// エラーの場合
+
 	if (error) {
 		return (
-			<div>
-				VideoViewTemporary Error: {error}
-				<button type="button" onClick={fetchEvents}>
-					再読み込み
-				</button>
+			<div className="flex justify-center py-12">
+				<GlassCard className="flex flex-col items-center gap-4 p-6 text-center">
+					<p className="text-sm text-error dark:text-red-300">
+						VideoViewTemporary Error: {error}
+					</p>
+					<GlassButton
+						material="tinted"
+						className="bg-primary text-white"
+						onClick={fetchEvents}
+					>
+						再読み込み
+					</GlassButton>
+				</GlassCard>
 			</div>
 		);
 	}
+
 	return (
 		<Fragment>
-			<Box
-				sx={{
-					padding: "0 auto",
-					alignItems: "center", // 縦方向にも中央に配置
-					gap: "10px", // アイテム間のスペースを追加
-				}}
-			>
-				{artistYTM && (
-					<>
-						<h4
-							style={{
-								margin: "10px",
-								textAlign: "center",
-							}}
-						>
-							{albums.length !== 0
-								? `${artistYTM.replace(" - Topic", "")} さんのアルバムも聴いてみよう ♪`
-								: ""}
+			<div className="py-3">
+				{artistYTM && albums.length !== 0 && (
+					<div className="mb-6">
+						<h4 className="mb-3 text-center text-sm font-bold sm:text-base">
+							{`${artistYTM.replace(" - Topic", "")} さんのアルバムも聴いてみよう ♪`}
 						</h4>
-						<Box
-							sx={{
-								display: "flex",
-								overflowX: "scroll",
-								maxWidth: "100vw",
-								marginBottom: "20px",
-							}}
-						>
+						<div className="flex max-w-full gap-2 overflow-x-auto pb-2">
 							{albums.map((albumsItem) => (
 								<Album
 									key={albumsItem.title}
 									style={{
-										minWidth: isMobile ? "30vw" : "15vw",
+										minWidth: isMobile ? "36vw" : "15vw",
 									}}
 									title={albumsItem.title}
 									year={`${albumsItem.type}・${albumsItem.year}年`}
@@ -376,42 +324,16 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 									}}
 								/>
 							))}
-						</Box>
-					</>
+						</div>
+					</div>
 				)}
-				<Box
-					sx={{
-						display: "flex",
 
-						justifyContent: "center", // 中央に配置
-						alignItems: "center", // 縦方向にも中央に配置
-						flexWrap: "wrap", // ラップさせて複数行に
-					}}
-				>
-					{resultVideo &&
-						(resultVideo.length !== 0 ? (
-							resultVideo.map((item: Video) => (
-								<Box
-									//  各アイテムを表示
-									key={item.videoId}
-									sx={{
-										width: isMobile ? "100%" : "30%",
-										maxWidth: isMobile ? "100%" : "30%",
-										margin: "0 auto",
-									}}
-								>
+				{resultVideo &&
+					(resultVideo.length !== 0 ? (
+						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+							{resultVideo.map((item: Video) => (
+								<div key={item.videoId} className="w-full">
 									<Thumbnail
-										// ↓ To Do 余裕があったら切り替えボタン
-										// thumbnailType={
-										//     props.isMobile
-										//         ? "list"
-										//         : undefined
-										// }
-										//
-										// isPlayingOnHover={
-										//     props.playerItem.videoId === "" ||
-										//     props.playerItem.videoId === undefined
-										// }
 										videoId={item.videoId ?? ""}
 										title={item.title ?? undefined}
 										viewCount={Number(item.viewCount)}
@@ -422,29 +344,29 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 												type: PlayerType.YouTube,
 												mediaId: item.videoId ?? undefined,
 											});
-											// APIから受け取った値の型を変換する。
 											const searchResult: Array<PlayerItem> = resultVideo
-												? resultVideo.map((item: Video) => {
-														const actorId = item.person
-															? item.person
+												? resultVideo.map((videoItem: Video) => {
+														const actorId = videoItem.person
+															? videoItem.person
 																	.split(/ , |,| ,|, /)
 																	.filter((v) => v)
 															: [];
 														const organizationId = Object.keys(
-															JSON.parse(item.organization || "{}"),
+															JSON.parse(videoItem.organization || "{}"),
 														);
 														const result: PlayerItem = {
 															type: PlayerType.YouTube,
-															mediaId: item.videoId ?? undefined,
-															title: item.title ?? undefined,
+															mediaId: videoItem.videoId ?? undefined,
+															title: videoItem.title ?? undefined,
 															description:
-																item.apiData &&
-																JSON.parse(item.apiData).snippet.description,
-															viewCount: Number(item.viewCount),
-															channelId: item.channelId ?? undefined,
-															author: item.channelTitle ?? undefined,
-															publishedAt: item.publishedAt
-																? new Date(item.publishedAt)
+																videoItem.apiData &&
+																JSON.parse(videoItem.apiData).snippet
+																	.description,
+															viewCount: Number(videoItem.viewCount),
+															channelId: videoItem.channelId ?? undefined,
+															author: videoItem.channelTitle ?? undefined,
+															publishedAt: videoItem.publishedAt
+																? new Date(videoItem.publishedAt)
 																: undefined,
 															node: searchBarExternalChip({
 																ids: [...actorId, ...organizationId],
@@ -463,26 +385,21 @@ export function TemporaryYouTubeTab(props: TemporaryYouTubeTab) {
 											props.setIsPlayerFullscreen(true);
 										}}
 									/>
-								</Box>
-							))
-						) : (
-							<div>検索結果が0です。</div>
-						))}
-				</Box>
-			</Box>
-			{
-				// ロードが完了している場合は何も表示しない
-				loading !== LoadingState.AllLoaded &&
-					loading !== LoadingState.FastLoaded && (
-						<div
-							style={{
-								paddingTop: "3vh",
-							}}
-						>
-							<Loading />
+								</div>
+							))}
 						</div>
-					)
-			}
+					) : (
+						<div className="py-16 text-center text-neutral-500 dark:text-neutral-400">
+							検索結果が0です。
+						</div>
+					))}
+			</div>
+			{loading !== LoadingState.AllLoaded &&
+				loading !== LoadingState.FastLoaded && (
+					<div className="pt-6">
+						<Loading />
+					</div>
+				)}
 		</Fragment>
 	);
 }

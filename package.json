@@ -1,6 +1,6 @@
 {
   "name": "music-archives-project",
-  "version": "3.5.3",
+  "version": "3.6.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -17,21 +17,18 @@
     "node": "^26.0.0"
   },
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
     "@koozaki/romaji-conv": "^2.0.35",
-    "@mui/icons-material": "^9.6.0",
-    "@mui/material": "^9.6.0",
-    "@mui/material-nextjs": "^9.6.0",
-    "@mui/x-date-pickers": "^9.20.0",
     "@next/third-parties": "^16.5.3",
-    "@sentry/nextjs": "^11.29.0",
+    "@sentry/nextjs": "^11.30.0",
+    "@ui-sdk/core": "^0.1.0-beta.26",
+    "@ui-sdk/react": "^0.1.0-beta.26",
     "dayjs": "^1.11.23",
     "js-cookie": "^3.0.8",
     "linkify-plugin-hashtag": "^4.4.0",
     "linkify-plugin-mention": "^4.4.0",
     "linkify-react": "^4.4.0",
     "linkifyjs": "^4.3.3",
+    "lucide-react": "^1.98.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -39,10 +36,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "license-checker": "^25.0.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
   }
 }

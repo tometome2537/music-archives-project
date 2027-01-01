@@ -1,13 +1,7 @@
-import {
-	DatePicker as DatePickerBase,
-	LocalizationProvider,
-} from "@mui/x-date-pickers";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { jaJP } from "@mui/x-date-pickers/locales";
+"use client";
+
 import dayjs from "dayjs";
 import "dayjs/locale/ja";
-import ja from "dayjs/locale/ja";
-
 import type { JSX } from "react";
 
 type MyDatePickerProps = {
@@ -31,41 +25,44 @@ export const DatePicker: React.FC<MyDatePickerProps> = ({
 	defaultValue,
 	disabled,
 }): JSX.Element => {
-	dayjs.locale(ja);
+	dayjs.locale("ja");
+
+	const formattedValue = value
+		? value.format("YYYY-MM-DD")
+		: defaultValue
+			? defaultValue.format("YYYY-MM-DD")
+			: "";
 
 	return (
-		<LocalizationProvider
-			dateAdapter={AdapterDayjs}
-			adapterLocale="ja"
-			dateFormats={{ year: "YYYY年" }}
-			localeText={
-				jaJP.components.MuiLocalizationProvider.defaultProps.localeText
-			}
-		>
-			<DatePickerBase
-				defaultValue={defaultValue}
-				value={value}
-				format="YYYY年MM月DD日"
-				slotProps={{
-					calendarHeader: { format: "YYYY年MM月" },
-					textField: {
-						error: error,
-						size: "medium",
-						helperText: helperText,
-						margin: "normal",
-						fullWidth: true,
-						id: id,
-						label: label,
-						// autoComplete: autoComplete,
-					},
-				}}
-				onChange={(newValue) => {
-					if (setValue) {
-						setValue(newValue);
-					}
-				}}
+		<div className="my-2 w-full">
+			<label
+				htmlFor={id}
+				className="mb-1.5 block text-xs font-semibold text-neutral-600 dark:text-neutral-300"
+			>
+				{label}
+			</label>
+			<input
+				id={id}
+				type="date"
+				value={formattedValue}
 				disabled={disabled}
+				onChange={(e) => {
+					const raw = e.target.value;
+					setValue(raw ? dayjs(raw) : null);
+				}}
+				className={`glass-subtle w-full rounded-2xl px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 ${
+					error ? "border-error focus:ring-error/50" : ""
+				}`}
 			/>
-		</LocalizationProvider>
+			{helperText && (
+				<p
+					className={`mt-1 text-xs ${
+						error ? "text-error" : "text-neutral-500 dark:text-neutral-400"
+					}`}
+				>
+					{helperText}
+				</p>
+			)}
+		</div>
 	);
 };

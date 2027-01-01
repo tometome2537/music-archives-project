@@ -9,6 +9,7 @@
 		"includes": [
 			"**",
 			"!!src/generated",
+			"!!components/liquid-glass",
 			"!!app/license/licenses.json",
 			"!!package.json",
 			"!!package-lock.json"
@@ -22,6 +23,11 @@
 		"enabled": true,
 		"rules": {
 			"preset": "recommended"
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
 		}
 	},
 	"javascript": {

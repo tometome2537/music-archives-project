@@ -1,5 +1,5 @@
-import { Box, Button, Link, Typography } from "@mui/material";
 import { Fragment } from "react";
+import { GlassButton } from "@/components/liquid-glass";
 import type { LiveInformation } from "@/contexts/ApiDataContext";
 import { formatDateTime } from "./utils";
 
@@ -9,72 +9,52 @@ interface TicketInfoSectionProps {
 
 export const TicketInfoSection = ({ event }: TicketInfoSectionProps) => (
 	<Fragment>
-		<Typography sx={{ variant: "body2", fontWeight: "bold" }}>
-			チケット情報:
-		</Typography>
-		<Box
-			sx={{
-				display: "flex",
-				flexWrap: "wrap",
-				gap: 2,
-				ml: 1,
-			}}
-		>
+		<span className="text-sm font-bold">チケット情報:</span>
+		<div className="ml-2 flex flex-wrap gap-3 text-sm">
 			{event.チケット !== null && (
-				<Typography variant="body2">
-					一般: {event.チケット.toLocaleString()}円
-				</Typography>
+				<span>一般: {event.チケット.toLocaleString()}円</span>
 			)}
 			{event.前売りチケット !== null && (
-				<Typography variant="body2">
-					前売: {event.前売りチケット.toLocaleString()}円
-				</Typography>
+				<span>前売: {event.前売りチケット.toLocaleString()}円</span>
 			)}
 			{event.学生チケット !== null && (
-				<Typography variant="body2">
-					学生: {event.学生チケット.toLocaleString()}円
-				</Typography>
+				<span>学生: {event.学生チケット.toLocaleString()}円</span>
 			)}
 			{event.女性チケット !== null && (
-				<Typography variant="body2">
-					女性: {event.女性チケット.toLocaleString()}円
-				</Typography>
+				<span>女性: {event.女性チケット.toLocaleString()}円</span>
 			)}
 			{event.配信チケット !== null && (
-				<Typography variant="body2">
-					配信: {event.配信チケット.toLocaleString()}円
-				</Typography>
+				<span>配信: {event.配信チケット.toLocaleString()}円</span>
 			)}
 			{event.ドリンク !== null && (
-				<Typography variant="body2">
-					ドリンク: {event.ドリンク.toLocaleString()}円
-				</Typography>
+				<span>ドリンク: {event.ドリンク.toLocaleString()}円</span>
 			)}
-		</Box>
+		</div>
 
 		{event.配信開始日 && event.配信終了日 && (
-			<Box sx={{ ml: 1 }}>
-				<Typography variant="body2">
-					配信期間: {formatDateTime(event.配信開始日)} 〜{" "}
-					{formatDateTime(event.配信終了日)}
-				</Typography>
-			</Box>
+			<div className="ml-2 text-sm">
+				配信期間: {formatDateTime(event.配信開始日)} 〜{" "}
+				{formatDateTime(event.配信終了日)}
+			</div>
 		)}
 
 		{event.チケット購入リンク && (
-			<Box sx={{ mt: 1 }}>
-				<Button
-					variant="contained"
-					color="primary"
-					size="small"
-					component={Link}
-					href={event.チケット購入リンク}
-					target="_blank"
-					rel="noopener noreferrer"
+			<div className="mt-2">
+				<GlassButton
+					asChild
+					material="tinted"
+					size="sm"
+					className="bg-primary text-white"
 				>
-					チケットを購入する
-				</Button>
-			</Box>
+					<a
+						href={event.チケット購入リンク}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						チケットを購入する
+					</a>
+				</GlassButton>
+			</div>
 		)}
 	</Fragment>
 );

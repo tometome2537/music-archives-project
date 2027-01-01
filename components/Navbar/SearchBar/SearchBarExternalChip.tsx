@@ -1,4 +1,3 @@
-import { Avatar, Box, Chip } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
 import type { MultiSearchBarSearchSuggestion } from "@/components/Navbar/SearchBar/MultiSearchBar";
 import type { InputValue } from "@/components/Navbar/SearchBar/SearchBar";
@@ -16,7 +15,6 @@ export default function searchBarExternalChip({
 	setInputValue,
 	onClick,
 }: SearchBarExternalChipProps) {
-	// チップクリックハンドラー
 	const handleChipClick = (id: string) => {
 		const suggestion = searchSuggestion.find(
 			(item) => item.value === id || item.label === id,
@@ -36,50 +34,33 @@ export default function searchBarExternalChip({
 	};
 
 	return (
-		<Box
-			style={{
-				display: "flex",
-				padding: "8 auto",
-				justifyContent: "center",
-				alignItems: "center",
-				flexWrap: "wrap",
-				gap: "10px",
-			}}
-		>
+		<div className="mx-auto flex flex-wrap items-center justify-center gap-2 py-2">
 			{ids.map((id) => {
 				const r = searchSuggestion.find((item) => item.value === id);
 				const label = r?.label ?? "?";
 				const imgSrc = r?.imgSrc;
 				return (
-					<Chip
+					<button
 						key={id}
-						variant="outlined"
-						sx={{
-							"& .MuiChip-label": {
-								maxWidth: "100%",
-								whiteSpace: "nowrap",
-								textOverflow: "ellipsis",
-							},
-						}}
-						avatar={
-							imgSrc ? (
-								<Avatar alt={label} src={imgSrc} />
-							) : (
-								<Avatar>{label[0]}</Avatar>
-							)
-						}
-						label={label}
-						color="success"
+						type="button"
 						onClick={() => handleChipClick(id)}
-						onKeyDown={(e) => {
-							if (e.key === "Enter" || e.key === " ") {
-								e.preventDefault();
-								e.currentTarget.click();
-							}
-						}}
-					/>
+						className="glass-subtle inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-primary/40 px-3 py-1 text-xs font-semibold text-neutral-900 transition hover:scale-105 hover:border-primary hover:bg-primary/15 dark:border-emerald-400/40 dark:text-white dark:hover:bg-emerald-500/20"
+					>
+						{imgSrc ? (
+							<img
+								alt={label}
+								src={imgSrc}
+								className="size-5 shrink-0 rounded-full object-cover"
+							/>
+						) : (
+							<span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold">
+								{label[0]}
+							</span>
+						)}
+						<span className="truncate">{label}</span>
+					</button>
 				);
 			})}
-		</Box>
+		</div>
 	);
 }

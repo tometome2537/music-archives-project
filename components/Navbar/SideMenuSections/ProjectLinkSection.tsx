@@ -1,50 +1,33 @@
-import XIcon from "@mui/icons-material/X";
-import YouTubeIcon from "@mui/icons-material/YouTube";
-import type { Theme } from "@mui/material";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
+import XIcon from "@/icon/XIcon";
+import YouTubeIcon from "@/icon/YouTubeIcon";
 
-interface ProjectLinkSectionProps {
-	theme: Theme;
-}
-
-export function ProjectLinkSection({ theme }: ProjectLinkSectionProps) {
+export function ProjectLinkSection() {
 	return (
-		<>
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://m.youtube.com/@MusicArchPJ/playlists?view=1&sort=lad&flow=grid"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<YouTubeIcon sx={{ color: "rgb(236,44,46)" }} />
-					</ListItemIcon>
-					<ListItemText
-						primary="YouTubeプレイリスト"
-						secondary={"ぷらそにかに関するプレイリスト"}
-					/>
-				</ListItemButton>
-			</ListItem>
+		<div className="space-y-0.5 px-2">
+			<a
+				href="https://m.youtube.com/@MusicArchPJ/playlists?view=1&sort=lad&flow=grid"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-start gap-3 rounded-2xl px-3 py-2.5 text-sm transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<YouTubeIcon className="mt-0.5 size-5 shrink-0 text-[#ec2c2e]" />
+				<div>
+					<div className="font-medium">YouTubeプレイリスト</div>
+					<div className="text-xs text-neutral-500 dark:text-neutral-400">
+						ぷらそにかに関するプレイリスト
+					</div>
+				</div>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://x.com/MusicArchPJ"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<XIcon
-							sx={{
-								color: theme.palette.mode === "dark" ? "#F5F5F5" : "#121212",
-							}}
-						/>
-					</ListItemIcon>
-					<ListItemText primary="サイト運営 𝕏 アカウント" />
-				</ListItemButton>
-			</ListItem>
-		</>
+			<a
+				href="https://x.com/MusicArchPJ"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<XIcon className="size-5 shrink-0 text-neutral-900 dark:text-neutral-100" />
+				<span>サイト運営 𝕏 アカウント</span>
+			</a>
+		</div>
 	);
 }

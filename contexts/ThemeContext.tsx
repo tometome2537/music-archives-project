@@ -1,85 +1,83 @@
-// Reference: https://qiita.com/KadoProG/items/15ceebf1aef774690bdf
-
 "use client";
 
-import { type PaletteMode, useMediaQuery } from "@mui/material";
-import { ThemeProvider } from "@mui/material/styles";
 import Cookies from "js-cookie";
-import React from "react";
-import { darkTheme, lightTheme } from "@/app/theme";
+import React, { useEffect, useState } from "react";
+import { GlassSurfaceProvider } from "@/components/liquid-glass";
 
-/**カラーモードの選択オプション */
+/** カラーモードの選択オプション */
 export type ColorModeChoice = "light" | "dark" | "device";
+export type ResolvedColorMode = "light" | "dark";
 
 interface ColorModeContextType {
-	/**選択中のカラーモード */
+	/** 選択中のカラーモード */
 	selectedMode: ColorModeChoice;
-	/**カラーモードを設定する関数 */
+	/** 実際に適用されているカラーモード */
+	resolvedMode: ResolvedColorMode;
+	/** カラーモードを設定する関数 */
 	setColorMode: (colorMode: ColorModeChoice) => void;
 	toggleColorMode: () => void;
 }
 
-/**カラーモードのコンテキスト */
 const ColorModeContext = React.createContext<ColorModeContextType>({
-	selectedMode: "device", // 仮の設定
-	setColorMode: (colorMode: ColorModeChoice) => {
-		colorMode; // 仮の設定
-	},
+	selectedMode: "device",
+	resolvedMode: "dark",
+	setColorMode: () => {},
 	toggleColorMode: () => {},
 });
 
-/**MUIの設定プロバイダ */
 export const ThemeRegistry = (props: {
 	children: React.ReactNode;
 	initColorMode: ColorModeChoice;
 }) => {
-	const prefersInit = useMediaQuery("(prefers-color-scheme: dark)", {
-		defaultMatches: true, // デフォルトをダークモードにすることで、深夜にサイトを開いた際の一瞬の白背景を防ぐ。
-	})
-		? "dark"
-		: "light";
-
-	// ユーザが選択しているカラーモード
-	const [selectedMode, setSelectedMode] = React.useState<ColorModeChoice>(
+	// デフォルトをダークモードにすることで、深夜にサイトを開いた際の一瞬の白背景を防ぐ
+	const [prefersDark, setPrefersDark] = useState<boolean>(true);
+	const [selectedMode, setSelectedMode] = useState<ColorModeChoice>(
 		props.initColorMode,
 	);
 
-	/** 適用されるカラーモードの設定 */
-	const mode = React.useMemo<PaletteMode>(
-		() => (selectedMode !== "device" ? selectedMode : prefersInit),
-		[prefersInit, selectedMode],
-	);
+	useEffect(() => {
+		const mql = window.matchMedia("(prefers-color-scheme: dark)");
+		setPrefersDark(mql.matches);
+		const listener = (e: MediaQueryListEvent) => setPrefersDark(e.matches);
+		mql.addEventListener("change", listener);
+		return () => mql.removeEventListener("change", listener);
+	}, []);
 
-	// コンテキストの指定（他のコンポーネントでも呼び出して使えるように）
-	const colorMode = React.useMemo(
+	const resolvedMode: ResolvedColorMode =
+		selectedMode !== "device" ? selectedMode : prefersDark ? "dark" : "light";
+
+	useEffect(() => {
+		const root = document.documentElement;
+		root.classList.toggle("dark", resolvedMode === "dark");
+		root.style.colorScheme = resolvedMode;
+	}, [resolvedMode]);
+
+	const colorMode = React.useMemo<ColorModeContextType>(
 		() => ({
 			selectedMode,
-			setColorMode: (colorMode: ColorModeChoice) => {
-				Cookies.set("colorMode", colorMode);
-				setSelectedMode(colorMode);
+			resolvedMode,
+			setColorMode: (nextMode: ColorModeChoice) => {
+				Cookies.set("colorMode", nextMode);
+				setSelectedMode(nextMode);
 			},
 			toggleColorMode: () => {
-				const setMode = selectedMode === "light" ? "dark" : "light";
-				Cookies.set("colorMode", setMode);
-				setSelectedMode(setMode);
+				const nextMode: ColorModeChoice =
+					resolvedMode === "light" ? "dark" : "light";
+				Cookies.set("colorMode", nextMode);
+				setSelectedMode(nextMode);
 			},
 		}),
-		[selectedMode],
-	);
-
-	// カスタムシーン
-	const theme = React.useMemo(
-		() => (mode === "light" ? lightTheme : darkTheme),
-		[mode],
+		[selectedMode, resolvedMode],
 	);
 
 	return (
 		<ColorModeContext.Provider value={colorMode}>
-			<ThemeProvider theme={theme}>{props.children}</ThemeProvider>
+			<GlassSurfaceProvider surface="hybrid">
+				{props.children}
+			</GlassSurfaceProvider>
 		</ColorModeContext.Provider>
 	);
 };
 
-/**ColorModeContextを簡単に使うためのユーティリティ関数 */
 export const useColorModeContext = (): ColorModeContextType =>
 	React.useContext(ColorModeContext);

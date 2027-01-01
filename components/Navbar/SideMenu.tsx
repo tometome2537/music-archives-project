@@ -1,9 +1,6 @@
 "use client";
 
-import Divider from "@mui/material/Divider";
-import Drawer from "@mui/material/Drawer";
-import List from "@mui/material/List";
-import { useTheme } from "@mui/material/styles";
+import { useEffect } from "react";
 import { useColorModeContext } from "@/contexts/ThemeContext";
 import packageJson from "@/package.json";
 import { AppleMusicSection } from "./SideMenuSections/AppleMusicSection";
@@ -23,45 +20,70 @@ interface SideMenuProps {
 }
 
 export default function SideMenu({ open, onClose }: SideMenuProps) {
-	const theme = useTheme();
 	const { selectedMode, setColorMode } = useColorModeContext();
 
+	useEffect(() => {
+		if (!open) return;
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === "Escape") onClose();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [open, onClose]);
+
+	if (!open) return null;
+
 	return (
-		<Drawer anchor={"left"} open={open} onClose={onClose}>
-			<List>
-				<HeaderSection onClose={onClose} />
-				<Divider sx={{ borderBottomWidth: 3 }} />
-
-				<AppleMusicSection setMenu={onClose} />
-				<Divider sx={{ borderBottomWidth: 3 }} />
-
-				<OfficialLinkSection theme={theme} />
-				<Divider sx={{ borderBottomWidth: 3 }} />
-
-				<ThemeSection
-					selectedMode={selectedMode}
-					setColorMode={(mode) => {
-						setColorMode(mode);
-						onClose();
-					}}
-				/>
-				<Divider sx={{ borderBottomWidth: 3 }} />
-
-				<ProjectLinkSection theme={theme} />
-				<ContactSection />
-
-				<Divider sx={{ borderBottomWidth: 3 }} />
-				<SpecialThanksSection onClose={onClose} />
-
-				<Divider sx={{ borderBottomWidth: 3 }} />
-				<LegalSection />
-
-				<Divider sx={{ borderBottomWidth: 3 }} />
-				<BetaSiteLinkSection theme={theme} />
-
-				<Divider sx={{ borderBottomWidth: 3 }} />
-				<CopyrightSection onClose={onClose} version={packageJson.version} />
-			</List>
-		</Drawer>
+		<div
+			className="fixed inset-0 z-50 flex"
+			role="dialog"
+			aria-modal="true"
+			aria-label="サイドメニュー"
+		>
+			<button
+				type="button"
+				aria-label="サイドメニューを閉じる"
+				className="fixed inset-0 cursor-default bg-black/35 backdrop-blur-xs transition-opacity"
+				onClick={onClose}
+			/>
+			<aside className="glass-surface relative z-10 flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto rounded-r-3xl border-l-0 py-3">
+				<ul className="divide-y divide-black/10 dark:divide-white/10">
+					<li className="pb-2">
+						<HeaderSection onClose={onClose} />
+					</li>
+					<li className="py-2">
+						<AppleMusicSection setMenu={onClose} />
+					</li>
+					<li className="py-2">
+						<OfficialLinkSection />
+					</li>
+					<li className="px-4 py-3">
+						<ThemeSection
+							selectedMode={selectedMode}
+							setColorMode={(mode) => {
+								setColorMode(mode);
+								onClose();
+							}}
+						/>
+					</li>
+					<li className="py-2">
+						<ProjectLinkSection />
+						<ContactSection />
+					</li>
+					<li className="py-2">
+						<SpecialThanksSection onClose={onClose} />
+					</li>
+					<li className="py-2">
+						<LegalSection />
+					</li>
+					<li className="py-2">
+						<BetaSiteLinkSection />
+					</li>
+					<li className="pt-2">
+						<CopyrightSection onClose={onClose} version={packageJson.version} />
+					</li>
+				</ul>
+			</aside>
+		</div>
 	);
 }

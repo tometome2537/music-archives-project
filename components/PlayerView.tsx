@@ -1,20 +1,15 @@
-import { Box } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import type { YouTubePlayer } from "react-youtube";
 import { useAppleMusic } from "@/contexts/AppleMusicContext";
 import { useBrowserInfoContext } from "@/contexts/BrowserInfoContext";
-import rgbToHex from "@/libs/colorConverter";
 import {
 	useAppleMusicEvents,
 	usePlaybackEndHandling,
 	usePlayerLayout,
 	usePlayerSwitching,
 } from "./Player/hooks";
-
 import PlayerContent from "./Player/PlayerContent";
-// プレイヤー関連のコンポーネントとフック
 import PlayerControls from "./Player/PlayerControls";
 import PlayerInfo from "./Player/PlayerInfo";
 import PlayerPlaylist from "./Player/PlayerPlaylist";
@@ -25,14 +20,13 @@ import type {
 import type { YouTubePlayerState } from "./YouTubePlayerView";
 
 type PlayerProps = {
-	// フルスクリーンで表示するかどうか
 	isPlayerFullscreen: boolean;
 	setIsPlayerFullscreen: Dispatch<SetStateAction<boolean>>;
 	playerItem: PlayerItem | undefined;
 	setPlayerItem: Dispatch<SetStateAction<PlayerItem | undefined>>;
-	playerPlaylist?: PlaylistType; // プレイリスト
+	playerPlaylist?: PlaylistType;
 	setPlayerPlaylist?: Dispatch<SetStateAction<PlaylistType | undefined>>;
-	style?: React.CSSProperties; // 外部からスタイルを受け取る（オプション）
+	style?: React.CSSProperties;
 };
 
 export default function PlayerView(props: PlayerProps) {
@@ -46,14 +40,9 @@ export default function PlayerView(props: PlayerProps) {
 		style,
 	} = props;
 
-	// テーマ設定を取得
-	const theme = useTheme();
-	// ブラウザ情報を取得
 	const { screenWidth, screenHeight, isMobile } = useBrowserInfoContext();
-
 	const musicKit = useAppleMusic();
 
-	// プレイヤーの状態
 	const [youTubePlayerState, setYouTubePlayerState] =
 		useState<YouTubePlayerState>();
 	const [youTubePlayer, setYouTubePlayer] = useState<YouTubePlayer | undefined>(
@@ -63,7 +52,6 @@ export default function PlayerView(props: PlayerProps) {
 	const [repeat, setRepeat] = useState<boolean>(false);
 	const [isAppleMusicPlaying, setIsAppleMusicPlaying] =
 		useState<boolean>(false);
-	// 音声/動画を切り替えた瞬間の再生位置。別の曲には引き継がない。
 	const [audioVideoResume, setAudioVideoResume] = useState<{
 		mediaId: string;
 		audioId: string;
@@ -73,7 +61,6 @@ export default function PlayerView(props: PlayerProps) {
 		`${playerItem?.mediaId ?? ""}:${playerItem?.audioId ?? ""}`,
 	);
 
-	// カスタムフックを使用
 	useAppleMusicEvents(
 		musicKit,
 		setPlayerItem,
@@ -81,7 +68,6 @@ export default function PlayerView(props: PlayerProps) {
 		setIsAppleMusicPlaying,
 	);
 
-	// プレイヤー切り替え処理
 	usePlayerSwitching(
 		musicKit,
 		playerItem,
@@ -91,7 +77,6 @@ export default function PlayerView(props: PlayerProps) {
 		setRepeat,
 	);
 
-	// 再生終了時の処理
 	usePlaybackEndHandling(
 		youTubePlayerState,
 		youTubePlayer,
@@ -101,7 +86,6 @@ export default function PlayerView(props: PlayerProps) {
 	);
 
 	const trackKey = `${playerItem?.mediaId ?? ""}:${playerItem?.audioId ?? ""}`;
-	// 曲が変わったら、音声/動画切り替え用の再生位置は破棄する。
 	if (trackKey !== resumeTrackKey) {
 		setResumeTrackKey(trackKey);
 		setAudioVideoResume(null);
@@ -138,7 +122,6 @@ export default function PlayerView(props: PlayerProps) {
 			? audioVideoResume.time
 			: undefined;
 
-	// レイアウト計算
 	const { aspectRatio, width } = usePlayerLayout(
 		isPlayerFullscreen,
 		isMobile,
@@ -148,12 +131,10 @@ export default function PlayerView(props: PlayerProps) {
 		playerItem,
 	);
 
-	// プレイヤー表示用の条件チェック
 	if (!playerItem?.type) {
 		return null;
 	}
 
-	// Apple Music用アートワーク情報
 	const artworkUrl =
 		playerItem.artworkUrl ||
 		musicKit.instance?.nowPlayingItem?.attributes.artwork?.url
@@ -166,71 +147,36 @@ export default function PlayerView(props: PlayerProps) {
 		musicKit.instance?.nowPlayingItem?.attributes.name ||
 		"";
 
+	const hasDesktopPlaylist =
+		isPlayerFullscreen &&
+		!isMobile &&
+		Boolean(playerPlaylist && playerPlaylist.videos.length !== 0);
+
 	return (
-		<Box
-			sx={{
-				overflowY: isPlayerFullscreen ? "hidden" : "auto",
-				flex: isPlayerFullscreen ? 1 : undefined,
-				minHeight: isPlayerFullscreen ? 0 : undefined,
-				display: isPlayerFullscreen ? "flex" : undefined,
-				flexDirection: isPlayerFullscreen ? "column" : undefined,
-			}}
+		<div
+			className={
+				isPlayerFullscreen
+					? "flex min-h-0 flex-1 flex-col overflow-hidden"
+					: "pointer-events-none flex justify-center px-3 pb-1"
+			}
 		>
-			<Box
-				sx={{
-					position: "relative",
-					display: isMobile ? "block" : "flex",
-					flex: isPlayerFullscreen ? 1 : undefined,
-					minHeight: isPlayerFullscreen ? 0 : undefined,
-					width: "100%",
-					height: "100%",
-					maxWidth: "100vw",
-					maxHeight: "100%",
-					backgroundColor: isPlayerFullscreen
-						? `rgba(
-                ${rgbToHex(theme.palette.background.paper).r},
-                ${rgbToHex(theme.palette.background.paper).g},
-                ${rgbToHex(theme.palette.background.paper).b},
-                0.90
-              )`
-						: `rgba(
-                ${rgbToHex(theme.palette.background.paper).r},
-                ${rgbToHex(theme.palette.background.paper).g},
-                ${rgbToHex(theme.palette.background.paper).b},
-                0.75
-              )`,
-					backdropFilter: isPlayerFullscreen ? "blur(15px)" : "blur(20px)",
-					WebkitBackdropFilter: isPlayerFullscreen
-						? "blur(15px)"
-						: "blur(20px)",
-					overflow: "hidden",
-					padding: "0",
-					margin: "0",
-					borderTopLeftRadius: isPlayerFullscreen ? "0" : "1em",
-					borderTopRightRadius: isPlayerFullscreen ? "0" : "1em",
-					textAlign: "center",
-					...style,
-				}}
+			<div
+				className={`relative max-h-full overflow-hidden text-center ${
+					isPlayerFullscreen
+						? `${isMobile ? "block" : "flex"} glass-player-fullscreen min-h-0 h-full w-full max-w-[100vw] flex-1 rounded-none`
+						: "glass-player-mini pointer-events-auto inline-flex w-fit max-w-[min(36rem,calc(100vw-1.5rem))] items-center rounded-3xl px-2.5 py-1.5"
+				}`}
+				style={style}
 			>
-				{/* 左カラム */}
-				<Box
-					sx={{
-						display: "flex",
-						flexDirection: isPlayerFullscreen ? "column" : "row",
-						width:
-							isPlayerFullscreen &&
-							!isMobile &&
-							playerPlaylist &&
-							playerPlaylist.videos.length !== 0
-								? "70%"
-								: "100%",
-						height: isPlayerFullscreen ? "100%" : undefined,
-						minHeight: isPlayerFullscreen ? 0 : undefined,
-						margin: isPlayerFullscreen ? "" : "0 auto",
-						justifyContent: isPlayerFullscreen ? "flex-start" : "center",
-					}}
+				<div
+					className={`flex ${
+						isPlayerFullscreen
+							? `h-full min-h-0 flex-col justify-start ${
+									hasDesktopPlaylist ? "w-[70%]" : "w-full"
+								}`
+							: "min-w-0 max-w-full flex-row items-center gap-2.5"
+					}`}
 				>
-					{/* コントロールバー */}
 					<PlayerControls
 						isFullscreen={isPlayerFullscreen}
 						setIsFullscreen={setIsPlayerFullscreen}
@@ -244,7 +190,6 @@ export default function PlayerView(props: PlayerProps) {
 						setIsAudio={handleSetIsAudio}
 					/>
 
-					{/* プレイヤー本体とミニプレイヤー */}
 					<PlayerContent
 						isFullscreen={isPlayerFullscreen}
 						isMobile={isMobile}
@@ -263,7 +208,6 @@ export default function PlayerView(props: PlayerProps) {
 						startSeconds={startSeconds}
 					/>
 
-					{/* 詳細情報（フルスクリーン時） */}
 					<PlayerInfo
 						isMobile={isMobile}
 						isPlayerFullscreen={isPlayerFullscreen}
@@ -275,9 +219,8 @@ export default function PlayerView(props: PlayerProps) {
 						setIsFullscreen={setIsPlayerFullscreen}
 						width={width}
 					/>
-				</Box>
+				</div>
 
-				{/* 右カラム（デスクトップ用プレイリスト） */}
 				{!isMobile && isPlayerFullscreen && (
 					<PlayerPlaylist
 						isFullscreen={isPlayerFullscreen}
@@ -288,7 +231,7 @@ export default function PlayerView(props: PlayerProps) {
 						setPlayerItem={setPlayerItem}
 					/>
 				)}
-			</Box>
-		</Box>
+			</div>
+		</div>
 	);
 }

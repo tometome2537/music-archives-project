@@ -1,15 +1,9 @@
 "use client";
 
-import { AccountBox, MusicNote } from "@mui/icons-material";
-// import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import GroupsIcon from "@mui/icons-material/Groups";
-import MusicNoteIcon from "@mui/icons-material/MusicNote";
-import YouTubeIcon from "@mui/icons-material/YouTube";
-import { AppBar } from "@mui/material";
+import { Music, UserSquare2, Users } from "lucide-react";
 import react, { Fragment, useCallback } from "react";
 import AppleMusicLibrary from "@/components/MainTabs/AppleMusicLibrary";
 import LinkTab from "@/components/MainTabs/LinkTab";
-// import { LiveInformationTab } from "@/components/MainTabs/LiveInformationTab";
 import { TemporaryYouTubeTab } from "@/components/MainTabs/TemporaryYouTubeTab";
 import Navbar from "@/components/Navbar/Navbar";
 import type { MultiSearchBarSearchSuggestion } from "@/components/Navbar/SearchBar/MultiSearchBar";
@@ -32,51 +26,37 @@ import { useApiDataContext } from "@/contexts/ApiDataContext";
 import { useAppleMusic } from "@/contexts/AppleMusicContext";
 import { useBrowserInfoContext } from "@/contexts/BrowserInfoContext";
 import AppleMusicIcon from "@/icon/AppleMusicIcon";
+import YouTubeIcon from "@/icon/YouTubeIcon";
 
 export default function RootLayout() {
-	// apiDataを取得
 	const apiData = useApiDataContext(
 		"YouTubeAccount",
 		"Entity",
 		"Music",
 		"BelongHistory",
 	);
-	// ブラウザ情報を取得
 	const { isMobile } = useBrowserInfoContext();
-
 	const musicKit = useAppleMusic();
 
-	// ⭐️ここからマルチサーチバー関連
-	// 入力された値
 	const [inputValue, setInputValue] = react.useState<InputValue[]>([]);
-	// 検索候補
 	const [searchSuggestion, setSearchSuggestion] = react.useState<
 		MultiSearchBarSearchSuggestion[]
 	>([]);
-	// そのViewで使用される値のCategoryID配列
 	const [availableCategoryIds, setAvailableCategoryIds] =
 		react.useState<string[]>();
-	// 外せない入力値を定義
 	const [fixedOptionValues, setFixedOptionValues] = react.useState<string[]>();
-	// limitスーパーサーチで表示するカテゴリーの定義
 	const [limitSearchCategory, setLimitSearchCategory] =
 		react.useState<AdditionalSearchSuggestions[]>();
-	// テキストの追加カテゴリー
 	const [textSuggestionCategory, setTextSuggestionCategory] =
 		react.useState<AdditionalSearchSuggestions[]>();
-	// 入力中かどうか
 	const [inProgressInput, setInProgressInput] = react.useState<boolean>(false);
-	// ⭐️ここまでマルチサーチバー関連
 
-	// Navbarの高さを定義
 	const [navbarHeight, setNavbarHeight] = react.useState<number | undefined>(
 		undefined,
 	);
 
-	// PlayerViewを拡大表示するかどうか
 	const [isPlayerFullscreen, setIsPlayerFullscreen] =
 		react.useState<boolean>(false);
-	// PlayerView
 	const [playerItem, setPlayerItem] = react.useState<PlayerItem | undefined>(
 		undefined,
 	);
@@ -84,21 +64,16 @@ export default function RootLayout() {
 		PlayerPlaylist | undefined
 	>();
 
-	// 検索候補
 	const ArtistsSearchSuggestions = useCallback(() => {
 		const result: MultiSearchBarSearchSuggestion[] = [];
-		// apiData.Music.data が存在するか確認
 		const artists: string[] =
 			apiData?.Music?.data?.map((item) =>
 				item.musicArtist ? item.musicArtist : "",
 			) || [];
-		// 重複を削除（Setを使用）
-		// 重複を削除
 		const uniqueArtists: string[] = artists.filter(
 			(item, index, self) => self.indexOf(item) === index,
 		);
 
-		// 結果を作成
 		for (const artistName of uniqueArtists) {
 			if (artistName) {
 				result.push({
@@ -107,7 +82,7 @@ export default function RootLayout() {
 					categoryId: "musicArtistName",
 					categoryLabel: "楽曲アーティスト",
 					categorySort: 20,
-					icon: <MusicNoteIcon />, // アイコンが正しくインポートされていることを確認
+					icon: <Music className="size-4" />,
 					queryMinLengthForSuggestions: 1,
 				});
 			}
@@ -115,6 +90,7 @@ export default function RootLayout() {
 
 		return result;
 	}, [apiData?.Music?.data]);
+
 	const musicSearchSuggestions = useCallback(() => {
 		const result: MultiSearchBarSearchSuggestion[] = [];
 
@@ -122,7 +98,6 @@ export default function RootLayout() {
 			apiData.Music.data.map((item) =>
 				item.musicTitle ? item.musicTitle : "",
 			) || [];
-		// 重複を削除
 		const uniqueMusicTitle: string[] = musicTitles.filter(
 			(musicTitle, index) => musicTitles.indexOf(musicTitle) === index,
 		);
@@ -134,7 +109,6 @@ export default function RootLayout() {
 					categoryId: "musicTitle",
 					categoryLabel: "楽曲タイトル",
 					categorySort: 19,
-					// icon: <MusicNoteIcon />,
 					queryMinLengthForSuggestions: 1,
 				});
 			}
@@ -142,28 +116,24 @@ export default function RootLayout() {
 
 		return result;
 	}, [apiData.Music.data]);
+
 	const entitySearchSuggestions = useCallback(() => {
 		const result: MultiSearchBarSearchSuggestion[] = [];
 
 		const Entity: Entity[] = apiData.Entity.data;
 		const YouTubeAccounts: YouTubeAccount[] = apiData.YouTubeAccount.data;
 
-		// トピックチャンネル
 		const YMTopicAccounts: YouTubeAccount[] =
 			apiData.YouTubeAccount.data.filter((item) => item.topic);
-		// official artist account
 		const YMOACAccounts: YouTubeAccount[] = apiData.YouTubeAccount.data.filter(
 			(item) => item.officialArtistChannel,
 		);
 
-		// YouTubeMusicに関するアカウントかどうかを調べる。
 		const checkYM = (entityId: string): boolean =>
 			YMTopicAccounts.some((item) => item.entityId?.includes(entityId)) ||
 			YMOACAccounts.some((item) => item.entityId?.includes(entityId));
 
-		// 所属履歴 BelongHistory
 		const belongHistory: BelongHistory[] = apiData.BelongHistory.data;
-		// 現在も所属しているかどうか調べる
 		const checkBelongPlusonica = (entityId: string): boolean =>
 			belongHistory.some(
 				(item) =>
@@ -171,7 +141,7 @@ export default function RootLayout() {
 					item.entityOrganizationId === "ぷらそにか" &&
 					item.leaveDate === null,
 			);
-		// ぷらそにかのどの地域に所属しているのか判定
+
 		const checkBelongPlusonicaArea = (
 			entityId: string,
 		): [string | null, number | null] => {
@@ -191,7 +161,6 @@ export default function RootLayout() {
 					targetOrganizationSet.has(item.entityOrganizationId ?? ""),
 				)
 				.sort((a, b) => {
-					// leaveDate が空なら現在所属中として最優先
 					if (!a.leaveDate && !b.leaveDate) return 0;
 					if (!a.leaveDate) return -1;
 					if (!b.leaveDate) return 1;
@@ -211,10 +180,8 @@ export default function RootLayout() {
 		};
 
 		if (Entity.length !== 0 && YouTubeAccounts.length !== 0) {
-			// データを変換し、検索候補の配列に追加
 			for (const item of Entity) {
 				const pickup = checkYM(item.id ?? "");
-				// ぷらそにかに所属しているかどうか
 				const belongPlusonica = checkBelongPlusonica(item.id ?? "");
 				const plusonicaArea = checkBelongPlusonicaArea(item.id ?? "");
 
@@ -224,15 +191,13 @@ export default function RootLayout() {
 					value: item.id ?? "",
 					filterMatchText: (item.rubyJaHiragana ?? "") + (item.id ?? ""),
 					icon:
-						item.category === "person" ? // <PersonIcon />
-						undefined : (
-							<GroupsIcon />
+						item.category === "person" ? undefined : (
+							<Users className="size-4" />
 						),
 					imgSrc: (() => {
 						try {
 							const YouTubeAccount: YouTubeAccount | undefined =
 								YouTubeAccounts.find((vvv) => {
-									// vvv.entityIdが存在し、item.idが含まれているかを確認する
 									if (vvv.entityId === null) {
 										return false;
 									}
@@ -265,13 +230,13 @@ export default function RootLayout() {
 							? belongPlusonica
 								? plusonicaArea[1]
 									? pickup
-										? plusonicaArea[1] + 1 // 99
-										: plusonicaArea[1] // 98
+										? plusonicaArea[1] + 1
+										: plusonicaArea[1]
 									: 81
 								: plusonicaArea[1]
 									? pickup
-										? plusonicaArea[1] - 20 // 78
-										: plusonicaArea[1] - 21 // 77
+										? plusonicaArea[1] - 20
+										: plusonicaArea[1] - 21
 									: 69
 							: pickup
 								? 103
@@ -288,7 +253,6 @@ export default function RootLayout() {
 		apiData.BelongHistory.data,
 	]);
 
-	// タブ切り替え用の参照（tabMaps生成時の循環参照を避けるため）
 	const setActiveTabRef = react.useRef<(tabValue: string) => void>(() => {});
 
 	const handleOpenAppleMusicInApp = useCallback(
@@ -323,12 +287,13 @@ export default function RootLayout() {
 		setActiveTabRef.current("AppleMusic");
 	}, []);
 
-	// useMemoでタブ設定を作成
 	const tabMaps: TabMap[] = react.useMemo(() => {
-		const list = [
+		const list: TabMap[] = [
 			{
 				value: "link",
-				icon: <AccountBox sx={{ color: "primary.main" }} />,
+				icon: (
+					<UserSquare2 className="size-4 text-primary dark:text-emerald-400" />
+				),
 				label: "リンク集",
 				children: (
 					<LinkTab
@@ -346,7 +311,7 @@ export default function RootLayout() {
 			},
 			{
 				value: "",
-				icon: <YouTubeIcon sx={{ color: "rgb(236,44,46)" }} />,
+				icon: <YouTubeIcon className="size-4 text-[#ec2c2e]" />,
 				label: "ぷらそにか",
 				scrollTo: 0,
 				children: (
@@ -379,7 +344,7 @@ export default function RootLayout() {
 		if (musicKit.instance?.isAuthorized) {
 			list.push({
 				value: "AppleMusic",
-				icon: <AppleMusicIcon />,
+				icon: <AppleMusicIcon className="size-4" />,
 				label: "Apple Music",
 				scrollTo: 0,
 				children: (
@@ -410,7 +375,6 @@ export default function RootLayout() {
 	);
 	setActiveTabRef.current = setActiveTab;
 
-	// タブや検索候補元のデータが更新されたら、検索設定を更新する
 	react.useEffect(() => {
 		if (activeTab === "") {
 			setAvailableCategoryIds([
@@ -440,14 +404,13 @@ export default function RootLayout() {
 
 			const result: MultiSearchBarSearchSuggestion[] = [];
 
-			// スペシャル検索候補を追加
 			result.push({
 				label: "ぷらそにか(original)",
 				value: "ぷらそにか(original)",
 				categoryId: "specialWord_plusonica",
 				categoryLabel: "特別な検索",
 				categorySort: 999,
-				icon: <MusicNote />,
+				icon: <Music className="size-4" />,
 			});
 			result.push({
 				label: "ぷらっとみゅーじっく♪",
@@ -455,16 +418,12 @@ export default function RootLayout() {
 				categoryId: "specialWord_plusonica",
 				categoryLabel: "特別な検索",
 				categorySort: 999,
-				icon: <MusicNote />,
+				icon: <Music className="size-4" />,
 			});
-			// 人物を追加
 			result.push(...entitySearchSuggestions());
-			// アーティストを追加
 			result.push(...ArtistsSearchSuggestions());
-			// 楽曲名を追加
 			result.push(...musicSearchSuggestions());
 
-			// 検索候補を更新
 			setSearchSuggestion(result);
 		} else if (activeTab === "link") {
 			setAvailableCategoryIds(["actor", "organization"]);
@@ -485,11 +444,8 @@ export default function RootLayout() {
 			setTextSuggestionCategory([]);
 
 			const result: MultiSearchBarSearchSuggestion[] = [];
-			// 人物を追加
 			result.push(...entitySearchSuggestions());
-			// アーティストを追加
 			result.push(...ArtistsSearchSuggestions());
-			// 楽曲名を追加
 			result.push(...musicSearchSuggestions());
 
 			setSearchSuggestion(result);
@@ -502,12 +458,10 @@ export default function RootLayout() {
 	]);
 
 	react.useEffect(() => {
-		// スクレイピングは自動化されたブラウザで行われることが多いため、WebDriverを検出してリダイレクトする
 		if (navigator.webdriver === true) {
 			location.href = "https://google.com";
 		}
 
-		// 右クリックを無効化
 		document.oncontextmenu = () => false;
 
 		return () => {
@@ -516,62 +470,36 @@ export default function RootLayout() {
 	}, []);
 
 	const showPlayerFullscreen = isPlayerFullscreen && Boolean(playerItem?.type);
-	const footerTop = showPlayerFullscreen
-		? isMobile
-			? "0"
-			: `${navbarHeight ?? 0}px`
-		: "auto";
+	// Navbar は fixed / z-40 で常に最前面に表示されるため、
+	// モバイルでも拡大プレイヤーは Navbar の下から開始しないと上部が隠れてしまう。
+	const footerTop = showPlayerFullscreen ? `${navbarHeight ?? 0}px` : "auto";
 
 	return (
 		<Fragment>
 			<Navbar
 				style={{
-					// 入力中は親要素を非表示
 					visibility: isMobile && inProgressInput ? "hidden" : "visible",
-					// ↓ サーチバーに入力する項目が複数行に渡っても背景を確保できるように伸ばす。
 					height: isMobile && inProgressInput ? "20vh" : undefined,
 				}}
 				setNavbarHeight={setNavbarHeight}
 			>
 				<MultiSearchBar
 					style={{
-						// 入力中でも子要素を表示
 						visibility: "visible",
-						// ポジションを一番上にする
 						position: isMobile && inProgressInput ? "fixed" : undefined,
 						top: isMobile && inProgressInput ? 0 : undefined,
-						// サーチバーを端から端までしっかり表示する。
 						minWidth: isMobile && inProgressInput ? "auto" : undefined,
-						width: isMobile && inProgressInput ? "90%" : undefined, // ← safari(webkit)はこれがないとバグる。chromeはバグらない。
+						width: isMobile && inProgressInput ? "90%" : undefined,
 					}}
 					inputValue={inputValue}
 					setInputValue={setInputValue}
 					searchSuggestion={searchSuggestion}
 					fixedOptionValues={fixedOptionValues}
 					availableCategoryIds={availableCategoryIds}
-					// テキストの追加カテゴリー
 					textSuggestionCategory={textSuggestionCategory}
-					// 日付の追加カテゴリー
-					dateSuggestionCategory={
-						[
-							// {
-							//     sort: 10,
-							//     // カテゴリーのID
-							//     categoryId: "since",
-							//     // カテゴリーのラベル(表示に使用)
-							//     categoryLabel: "開始日",
-							// },
-							// {
-							//     sort: 11,
-							//     categoryId: "until",
-							//     categoryLabel: "終了日",
-							// },
-						]
-					}
+					dateSuggestionCategory={[]}
 					limitSearchCategory={limitSearchCategory}
-					// スマホの場合はタグのアイコンを非表示
 					showTagIcon={inputValue.length <= 2 ? true : !isMobile}
-					// スマホの場合に表示するタグの個数を制限する。
 					showTagCount={isMobile ? 2 : undefined}
 					searchOnChange={() => {
 						setIsPlayerFullscreen(false);
@@ -579,37 +507,40 @@ export default function RootLayout() {
 					setInProgressInput={setInProgressInput}
 				/>
 			</Navbar>
-			{/* メインコンテンツ */}
 			{mainContents()}
-			{/* 画面下に固定されたタブバー */}
-			<AppBar
-				position="fixed"
-				color="default"
-				component="footer"
-				sx={{
-					bottom: 0,
-					top: footerTop,
-					background: "transparent",
-					boxShadow: "none",
-				}}
+			<footer
+				className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col"
 				style={{
-					// ↓ ブラウザの動作に応じて位置を調節するために必要(?)
 					top: footerTop,
 					bottom: 0,
 				}}
 			>
-				{/* Player */}
-				<PlayerView
-					playerItem={playerItem}
-					setPlayerItem={setPlayerItem}
-					playerPlaylist={playerPlaylist}
-					setPlayerPlaylist={setPlayerPlaylist}
-					isPlayerFullscreen={isPlayerFullscreen}
-					setIsPlayerFullscreen={setIsPlayerFullscreen}
-				/>
-				{/* タブ切り替えボタン */}
-				{tabs()}
-			</AppBar>
+				<div
+					className={`relative flex min-h-0 flex-1 flex-col ${
+						showPlayerFullscreen
+							? "pointer-events-auto h-full"
+							: "pointer-events-none"
+					}`}
+				>
+					<PlayerView
+						playerItem={playerItem}
+						setPlayerItem={setPlayerItem}
+						playerPlaylist={playerPlaylist}
+						setPlayerPlaylist={setPlayerPlaylist}
+						isPlayerFullscreen={isPlayerFullscreen}
+						setIsPlayerFullscreen={setIsPlayerFullscreen}
+					/>
+					<div
+						className={
+							showPlayerFullscreen
+								? "pointer-events-none absolute inset-x-0 bottom-0 z-20"
+								: "pointer-events-none"
+						}
+					>
+						{tabs()}
+					</div>
+				</div>
+			</footer>
 			<WelcomeModal onNavigateToAppleMusic={handleNavigateToAppleMusicTab} />
 		</Fragment>
 	);

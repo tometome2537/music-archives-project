@@ -1,25 +1,7 @@
-import AddIcon from "@mui/icons-material/Add";
-import CheckIcon from "@mui/icons-material/Check";
-import EqualizerIcon from "@mui/icons-material/Equalizer";
-import {
-	Alert,
-	Avatar,
-	Box,
-	Button,
-	CircularProgress,
-	IconButton,
-	List,
-	ListItem,
-	ListItemAvatar,
-	ListItemButton,
-	ListItemText,
-	Portal,
-	Snackbar,
-	Tooltip,
-	Typography,
-} from "@mui/material";
+import { AudioLines, Check, Loader2, Plus } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { GlassButton } from "@/components/liquid-glass";
 import Thumbnail from "@/components/Thumbnail";
 import { useAppleMusic } from "@/contexts/AppleMusicContext";
 import {
@@ -64,6 +46,15 @@ export default function PlayerPlaylist({
 		message: string;
 		severity: "success" | "error";
 	}>({ open: false, message: "", severity: "success" });
+
+	useEffect(() => {
+		if (!feedback.open) return;
+		const timer = setTimeout(
+			() => setFeedback((prev) => ({ ...prev, open: false })),
+			3000,
+		);
+		return () => clearTimeout(timer);
+	}, [feedback.open]);
 
 	if (!playerPlaylist || (!isMobile && !isFullscreen)) return null;
 
@@ -224,7 +215,7 @@ export default function PlayerPlaylist({
 		};
 
 	const renderAppleMusicList = () => (
-		<List dense disablePadding sx={{ textAlign: "left" }}>
+		<ul className="space-y-1 text-left">
 			{playerPlaylist.videos.map((item: PlayerItem, index: number) => {
 				const isCurrent =
 					currentQueueIndex !== undefined && item.queueIndex !== undefined
@@ -239,257 +230,185 @@ export default function PlayerPlaylist({
 				);
 
 				return (
-					<ListItem
+					<li
 						key={`${item.mediaId ?? "track"}-${item.queueIndex ?? index}`}
-						disablePadding
-						secondaryAction={
-							canAddSongsToLibrary && item.catalogId ? (
-								<Tooltip
-									title={
-										isTrackInLibrary
-											? "ライブラリに追加済み"
-											: "ライブラリに追加"
-									}
-								>
-									<span>
-										<IconButton
-											edge="end"
-											size="small"
-											disabled={isTrackAdding || isTrackInLibrary}
-											onClick={handleAddTrackToLibrary(item)}
-											aria-label={
-												isTrackInLibrary
-													? "ライブラリに追加済み"
-													: "ライブラリに追加"
-											}
-										>
-											{isTrackAdding ? (
-												<CircularProgress size={16} />
-											) : isTrackInLibrary ? (
-												<CheckIcon fontSize="small" color="primary" />
-											) : (
-												<AddIcon fontSize="small" />
-											)}
-										</IconButton>
-									</span>
-								</Tooltip>
-							) : undefined
-						}
+						className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 transition ${
+							isCurrent
+								? "bg-primary/15 dark:bg-emerald-500/20"
+								: "hover:bg-black/5 dark:hover:bg-white/10"
+						}`}
 					>
-						<ListItemButton
-							selected={isCurrent}
+						<button
+							type="button"
 							onClick={handleItemClick(item, index)}
-							sx={{
-								borderRadius: 1,
-								pr: canAddSongsToLibrary && item.catalogId ? 5.5 : 2,
-							}}
+							className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
 						>
-							<Typography
-								variant="caption"
-								color={isCurrent ? "primary" : "text.secondary"}
-								sx={{
-									width: 24,
-									flexShrink: 0,
-									textAlign: "center",
-									mr: 1,
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "center",
-								}}
-							>
+							<span className="flex w-6 shrink-0 items-center justify-center text-xs text-neutral-500 dark:text-neutral-400">
 								{isCurrent ? (
-									<EqualizerIcon fontSize="small" color="primary" />
+									<AudioLines className="size-4 text-primary dark:text-emerald-400" />
 								) : (
 									index + 1
 								)}
-							</Typography>
+							</span>
 							{item.artworkUrl && (
-								<ListItemAvatar sx={{ minWidth: 44 }}>
-									<Avatar
-										variant="rounded"
-										src={item.artworkUrl}
-										alt={item.title ?? ""}
-										sx={{ width: 36, height: 36 }}
-									/>
-								</ListItemAvatar>
+								<img
+									src={item.artworkUrl}
+									alt={item.title ?? ""}
+									className="size-9 shrink-0 rounded-lg object-cover"
+								/>
 							)}
-							<ListItemText
-								primary={item.title ?? "不明な曲"}
-								secondary={item.author}
-								slotProps={{
-									primary: {
-										noWrap: true,
-										variant: "body2",
-										sx: { fontWeight: isCurrent ? 700 : 400 },
-									},
-									secondary: {
-										noWrap: true,
-										variant: "caption",
-									},
-								}}
-							/>
-							{durationText && (
-								<Typography
-									variant="caption"
-									color="text.secondary"
-									sx={{ ml: 1, flexShrink: 0 }}
+							<div className="min-w-0 flex-1">
+								<div
+									className={`truncate text-sm ${
+										isCurrent ? "font-bold" : "font-normal"
+									}`}
 								>
+									{item.title ?? "不明な曲"}
+								</div>
+								{item.author && (
+									<div className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+										{item.author}
+									</div>
+								)}
+							</div>
+							{durationText && (
+								<span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
 									{durationText}
-								</Typography>
+								</span>
 							)}
-						</ListItemButton>
-					</ListItem>
+						</button>
+
+						{canAddSongsToLibrary && item.catalogId && (
+							<button
+								type="button"
+								disabled={isTrackAdding || isTrackInLibrary}
+								onClick={handleAddTrackToLibrary(item)}
+								title={
+									isTrackInLibrary ? "ライブラリに追加済み" : "ライブラリに追加"
+								}
+								aria-label={
+									isTrackInLibrary ? "ライブラリに追加済み" : "ライブラリに追加"
+								}
+								className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-white/15"
+							>
+								{isTrackAdding ? (
+									<Loader2 className="size-4 animate-spin" />
+								) : isTrackInLibrary ? (
+									<Check className="size-4 text-primary dark:text-emerald-400" />
+								) : (
+									<Plus className="size-4" />
+								)}
+							</button>
+						)}
+					</li>
 				);
 			})}
-		</List>
+		</ul>
 	);
 
-	const feedbackSnackbar = (
-		<Portal>
-			<Snackbar
-				open={feedback.open}
-				autoHideDuration={3000}
-				onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
-				anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-				sx={{ zIndex: 2000 }}
-			>
-				<Alert
-					onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
-					severity={feedback.severity}
-					variant="filled"
-					sx={{ width: "100%" }}
-				>
-					{feedback.message}
-				</Alert>
-			</Snackbar>
-		</Portal>
-	);
+	const feedbackToast = feedback.open ? (
+		<div
+			role="status"
+			className={`fixed bottom-20 left-1/2 z-[2000] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-xl backdrop-blur-md ${
+				feedback.severity === "success" ? "bg-primary/90" : "bg-error/90"
+			}`}
+		>
+			{feedback.message}
+		</div>
+	) : null;
 
 	const renderPlaylistHeader = () => (
-		<Box
-			sx={{
-				display: "flex",
-				flexDirection: "column",
-				alignItems: "center",
-				gap: 1,
-				my: 1.5,
-				px: 1.5,
-			}}
-		>
-			<Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-				{playerPlaylist.title}
-			</Typography>
+		<div className="my-3 flex flex-col items-center gap-2 px-3">
+			<h3 className="text-base font-bold">{playerPlaylist.title}</h3>
 			{canAddAlbumToLibrary && (
-				<Button
-					size="small"
-					variant={isAlbumInLibrary ? "outlined" : "contained"}
+				<GlassButton
+					material={isAlbumInLibrary ? "clear" : "tinted"}
+					size="sm"
+					className={isAlbumInLibrary ? "" : "bg-primary text-white"}
 					disabled={addingAlbum || isAlbumInLibrary}
-					startIcon={
+					icon={
 						addingAlbum ? (
-							<CircularProgress size={16} color="inherit" />
+							<Loader2 className="size-3.5 animate-spin" />
 						) : isAlbumInLibrary ? (
-							<CheckIcon />
+							<Check className="size-3.5" />
 						) : (
-							<AddIcon />
+							<Plus className="size-3.5" />
 						)
 					}
+					iconPosition="start"
 					onClick={handleAddAlbumToLibrary}
 				>
 					{isAlbumInLibrary
 						? "アルバムをライブラリに追加済み"
 						: "アルバムをライブラリに追加"}
-				</Button>
+				</GlassButton>
 			)}
-		</Box>
+		</div>
 	);
 
-	// モバイル表示用プレイリスト
 	if (isMobile && isFullscreen) {
 		return (
 			<>
 				{isAppleMusicPlaylist ? (
 					renderPlaylistHeader()
 				) : (
-					<h3>{playerPlaylist.title}</h3>
+					<h3 className="my-2 text-base font-bold">{playerPlaylist.title}</h3>
 				)}
 				{isAppleMusicPlaylist ? (
-					<Box sx={{ px: 1 }}>{renderAppleMusicList()}</Box>
+					<div className="px-1">{renderAppleMusicList()}</div>
 				) : (
-					playerPlaylist.videos.map((item: PlayerItem, index: number) => (
-						<Box
-							key={item.mediaId}
-							sx={{
-								maxWidth: "80vw",
-								margin: "0 auto",
-							}}
-						>
-							<Thumbnail
-								videoId={item.mediaId || ""}
-								thumbnailType="list"
-								title={item.title}
-								viewCount={item.viewCount}
-								channelTitle={item.author}
-								duration={item.duration}
-								publishedAt={item.publishedAt}
-								onClick={handleItemClick(item, index)}
-							/>
-						</Box>
-					))
+					<div className="space-y-2">
+						{playerPlaylist.videos.map((item: PlayerItem, index: number) => (
+							<div key={item.mediaId} className="mx-auto max-w-[85vw]">
+								<Thumbnail
+									videoId={item.mediaId || ""}
+									thumbnailType="list"
+									title={item.title}
+									viewCount={item.viewCount}
+									channelTitle={item.author}
+									duration={item.duration}
+									publishedAt={item.publishedAt}
+									onClick={handleItemClick(item, index)}
+								/>
+							</div>
+						))}
+					</div>
 				)}
-				{feedbackSnackbar}
+				{feedbackToast}
 			</>
 		);
 	}
 
-	// デスクトップ用プレイリスト（右カラム）
 	if (!isMobile && isFullscreen && playerPlaylist.videos.length > 0) {
 		return (
-			<Box
-				style={{
-					display: "block",
-					width: "30%",
-					height: "100%",
-					minHeight: 0,
-				}}
-			>
-				<Box
-					style={{
-						overflowY: "auto",
-						height: "100%",
-						maxHeight: "100%",
-						paddingBottom: "2em",
-					}}
-				>
+			<div className="block h-full min-h-0 w-[30%] border-l border-black/10 dark:border-white/10">
+				<div className="h-full max-h-full overflow-y-auto px-2 pb-24">
 					{isAppleMusicPlaylist ? (
 						renderPlaylistHeader()
 					) : (
-						<h3>{playerPlaylist.title}</h3>
+						<h3 className="my-3 text-base font-bold">{playerPlaylist.title}</h3>
 					)}
 					{isAppleMusicPlaylist ? (
-						<Box sx={{ px: 1.5 }}>{renderAppleMusicList()}</Box>
+						<div className="px-1.5">{renderAppleMusicList()}</div>
 					) : (
-						playerPlaylist.videos.map((item: PlayerItem, index: number) => (
-							<Box
-								key={item.mediaId}
-								sx={{
-									maxWidth: "25vw",
-									margin: "0 auto",
-								}}
-							>
-								<Thumbnail
-									videoId={item.mediaId || ""}
-									title={item.title}
-									viewCount={item.viewCount}
-									channelTitle={item.author}
-									publishedAt={item.publishedAt}
-									onClick={handleItemClick(item, index)}
-								/>
-							</Box>
-						))
+						<div className="space-y-3">
+							{playerPlaylist.videos.map((item: PlayerItem, index: number) => (
+								<div key={item.mediaId} className="mx-auto max-w-[25vw]">
+									<Thumbnail
+										videoId={item.mediaId || ""}
+										title={item.title}
+										viewCount={item.viewCount}
+										channelTitle={item.author}
+										publishedAt={item.publishedAt}
+										onClick={handleItemClick(item, index)}
+									/>
+								</div>
+							))}
+						</div>
 					)}
-				</Box>
-				{feedbackSnackbar}
-			</Box>
+				</div>
+				{feedbackToast}
+			</div>
 		);
 	}
 

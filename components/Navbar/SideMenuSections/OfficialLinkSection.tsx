@@ -1,90 +1,61 @@
-import HomeIcon from "@mui/icons-material/Home";
-import XIcon from "@mui/icons-material/X";
-import YouTubeIcon from "@mui/icons-material/YouTube";
-import type { Theme } from "@mui/material";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
-import { Fragment } from "react";
+import { Home } from "lucide-react";
 import InstagramIcon from "@/icon/InstagramIcon";
 import TikTokIcon from "@/icon/TikTokIcon";
+import XIcon from "@/icon/XIcon";
+import YouTubeIcon from "@/icon/YouTubeIcon";
 
-interface OfficialLinkSectionProps {
-	theme: Theme;
-}
-
-export function OfficialLinkSection({ theme }: OfficialLinkSectionProps) {
+export function OfficialLinkSection() {
 	return (
-		<Fragment>
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://m.youtube.com/@plusonica"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<YouTubeIcon sx={{ color: "rgb(236,44,46)" }} />
-					</ListItemIcon>
-					<ListItemText primary="ぷらそにか公式 YouTube" />
-				</ListItemButton>
-			</ListItem>
+		<div className="space-y-0.5 px-2">
+			<a
+				href="https://m.youtube.com/@plusonica"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<YouTubeIcon className="size-5 shrink-0 text-[#ec2c2e]" />
+				<span>ぷらそにか公式 YouTube</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://x.com/plusonica"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<XIcon
-							sx={{
-								color: theme.palette.mode === "dark" ? "#F5F5F5" : "#121212",
-							}}
-						/>
-					</ListItemIcon>
-					<ListItemText primary="ぷらそにか公式 𝕏 " />
-				</ListItemButton>
-			</ListItem>
+			<a
+				href="https://x.com/plusonica"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<XIcon className="size-5 shrink-0 text-neutral-900 dark:text-neutral-100" />
+				<span>ぷらそにか公式 𝕏</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://www.instagram.com/plusonica/"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<InstagramIcon sx={{ color: "#FF0069" }} />
-					</ListItemIcon>
-					<ListItemText primary="ぷらそにか公式 Instagram " />
-				</ListItemButton>
-			</ListItem>
+			<a
+				href="https://www.instagram.com/plusonica/"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<InstagramIcon className="size-5 shrink-0 text-[#FF0069]" />
+				<span>ぷらそにか公式 Instagram</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://www.tiktok.com/@plusonica_official"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<TikTokIcon sx={{ color: "#000000" }} />
-					</ListItemIcon>
-					<ListItemText primary="ぷらそにか公式 TikTok " />
-				</ListItemButton>
-			</ListItem>
+			<a
+				href="https://www.tiktok.com/@plusonica_official"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<TikTokIcon className="size-5 shrink-0 text-neutral-900 dark:text-neutral-100" />
+				<span>ぷらそにか公式 TikTok</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://plusonica.com"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<HomeIcon sx={{ color: "#167c3b" }} />
-					</ListItemIcon>
-					<ListItemText primary="ぷらそにか公式 ホームページ " />
-				</ListItemButton>
-			</ListItem>
-		</Fragment>
+			<a
+				href="https://plusonica.com"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<Home className="size-5 shrink-0 text-primary dark:text-emerald-400" />
+				<span>ぷらそにか公式 ホームページ</span>
+			</a>
+		</div>
 	);
 }

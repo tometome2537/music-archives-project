@@ -1,13 +1,5 @@
 "use client";
 
-import {
-	Box,
-	CardActionArea,
-	CardContent,
-	CardMedia,
-	Typography,
-} from "@mui/material";
-import Card from "@mui/material/Card";
 import Image from "next/image";
 import type { MouseEventHandler } from "react";
 import { useState } from "react";
@@ -34,7 +26,7 @@ export interface ThumbnailProps {
  * YouTube動画のサムネイルを表示するコンポーネント
  * thumbnailTypeに応じて3つの表示形式がある：
  * - default: 垂直レイアウト (サムネイル上、テキスト下)
- * - card: Material-UIカードスタイル
+ * - card: ガラスカードスタイル
  * - list: 横並びレイアウト
  */
 export default function Thumbnail({
@@ -50,7 +42,6 @@ export default function Thumbnail({
 }: ThumbnailProps) {
 	const [raised, setRaised] = useState<boolean>(false);
 
-	// サムネイル表示をタイプ別に分岐
 	switch (thumbnailType) {
 		case "card":
 			return renderCardThumbnail();
@@ -60,229 +51,145 @@ export default function Thumbnail({
 			return renderDefaultThumbnail();
 	}
 
-	// Material-UI Cardスタイルのサムネイル
 	function renderCardThumbnail() {
 		return (
-			<Box>
-				<Card
-					sx={{ maxWidth: 480 }}
-					onMouseOver={() => setRaised(true)}
-					onMouseOut={() => setRaised(false)}
-					raised={raised}
-				>
-					<CardActionArea onClick={onClick} data-videoid={videoId}>
-						<Box
-							sx={{
-								position: "relative",
-								width: "100%",
-								paddingTop: "56.25%",
-								overflow: "hidden",
-							}}
-						>
-							{raised && isPlayingOnHover ? (
-								<YouTubePlayer
-									videoId={videoId}
-									style={{
-										position: "absolute",
-										top: 0,
-										left: 0,
-										width: "100%",
-										height: "100%",
-										objectFit: "cover",
-										transition: `transform ${100}ms`,
-										transform: `scale(${raised ? 1.05 : 1})`,
-										pointerEvents: "none", // iframe上のクリックを無効化
-									}}
-									width={320}
-								/>
-							) : (
-								<CardMedia
-									style={{
-										position: "absolute",
-										top: 0,
-										left: 0,
-										width: "100%",
-										height: "100%",
-										objectFit: "cover",
-										transition: `transform ${100}ms`,
-										transform: `scale(${raised ? 1.05 : 1})`,
-									}}
-									component="img"
-									width={480}
-									height={360}
-									image={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}
-									alt={title ? `Thumbnail of ${title}` : ""}
-									loading="lazy"
-								/>
-							)}
-						</Box>
-						<CardContent>
-							<Typography
-								gutterBottom
-								sx={{
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									display: "-webkit-box",
-									height: "5ch",
-									WebkitLineClamp: "2",
-									WebkitBoxOrient: "vertical",
-								}}
-							>
-								<NoteContent content={title || ""} />
-							</Typography>
-						</CardContent>
-					</CardActionArea>
-				</Card>
-			</Box>
-		);
-	}
-
-	// リスト表示スタイルのサムネイル（横並び）
-	function renderListThumbnail() {
-		return (
-			<Box
+			<button
+				type="button"
 				onClick={onClick}
 				data-videoid={videoId}
-				sx={{ cursor: onClick ? "pointer" : "default" }}
+				onMouseEnter={() => setRaised(true)}
+				onMouseLeave={() => setRaised(false)}
+				className={`glass-surface block w-full max-w-[480px] cursor-pointer overflow-hidden rounded-3xl text-left transition-all duration-200 ${
+					raised ? "-translate-y-1 shadow-xl" : ""
+				}`}
 			>
-				<Box
-					sx={{
-						display: "flex",
-						flexDirection: "row",
-						borderRadius: "1.2em",
-						transition: "transform 0.3s ease-in-out",
-						transform: raised ? "scale(1.05)" : "scale(1)",
-					}}
-					onMouseEnter={() => setRaised(true)}
-					onMouseLeave={() => setRaised(false)}
-				>
-					<Box sx={{ width: "30%" }}>
-						<Box sx={{ width: "100%", height: "auto" }}>
-							<Image
-								src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
-								alt={title ? `Thumbnail of ${title}` : "Video Thumbnail"}
-								width={320}
-								height={180}
-								style={{
-									width: "100%",
-									height: "100%",
-									objectFit: "contain",
-									borderRadius: "1em",
-								}}
-							/>
-						</Box>
-					</Box>
-
-					<Box sx={{ width: duration === undefined ? "70%" : "60%" }}>
-						<Typography
-							variant="body2"
-							sx={{
-								textOverflow: "ellipsis",
-								overflow: "hidden",
-								whiteSpace: "nowrap",
-								marginTop: 1,
-								marginLeft: 1,
-								textAlign: "center",
-							}}
-						>
-							{title || ""}
-							<br />
-							{channelTitle || ""}
-						</Typography>
-					</Box>
-
-					{duration && (
-						<Box sx={{ width: "10%" }}>
-							<Typography
-								sx={{
-									whiteSpace: "nowrap",
-									marginTop: 1.5,
-								}}
-							>
-								{formatDuration(duration)}
-							</Typography>
-						</Box>
-					)}
-				</Box>
-			</Box>
-		);
-	}
-
-	// デフォルトスタイルのサムネイル（垂直レイアウト）
-	function renderDefaultThumbnail() {
-		return (
-			<Box
-				onClick={onClick}
-				data-videoid={videoId}
-				sx={{ cursor: onClick ? "pointer" : "default" }}
-			>
-				<Box
-					sx={{
-						display: "flex",
-						flexDirection: "column",
-						width: "100%",
-						alignItems: "center",
-						padding: 1,
-						borderRadius: "1.2em",
-						transition: "transform 0.3s ease-in-out",
-						transform: raised ? "scale(1.05)" : "scale(1)",
-					}}
-					onMouseEnter={() => setRaised(true)}
-					onMouseLeave={() => setRaised(false)}
-				>
+				<div className="relative w-full overflow-hidden pt-[56.25%]">
 					{raised && isPlayingOnHover ? (
 						<YouTubePlayer
 							videoId={videoId}
 							style={{
-								objectFit: "contain",
-								pointerEvents: "none", // iframe上のクリックを無効化
+								position: "absolute",
+								top: 0,
+								left: 0,
+								width: "100%",
+								height: "100%",
+								objectFit: "cover",
+								transition: "transform 150ms",
+								transform: `scale(${raised ? 1.05 : 1})`,
+								pointerEvents: "none",
 							}}
 							width={320}
 						/>
 					) : (
-						<Box sx={{ width: "100%", height: "auto" }}>
-							<Image
-								src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
-								alt={title ? `Thumbnail of ${title}` : "Video Thumbnail"}
-								width={320}
-								height={180}
-								style={{
-									width: "100%",
-									height: "100%",
-									objectFit: "contain",
-									borderRadius: "1.2em",
-								}}
-								loading="lazy"
-							/>
-						</Box>
+						<img
+							src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}
+							alt={title ? `Thumbnail of ${title}` : ""}
+							loading="lazy"
+							className="absolute inset-0 h-full w-full object-cover transition-transform duration-200"
+							style={{ transform: `scale(${raised ? 1.05 : 1})` }}
+						/>
 					)}
+				</div>
+				<div className="p-3.5">
+					<div className="line-clamp-2 min-h-[2.75rem] text-sm font-medium leading-snug">
+						<NoteContent content={title || ""} />
+					</div>
+				</div>
+			</button>
+		);
+	}
 
-					<Typography
-						variant="body2"
-						sx={{
-							maxWidth: "30ch",
-							textOverflow: "ellipsis",
-							overflow: "hidden",
-							whiteSpace: "nowrap",
-							marginTop: 1,
-							textAlign: "center",
-						}}
-					>
-						{title || ""}
-					</Typography>
+	function renderListThumbnail() {
+		return (
+			<button
+				type="button"
+				onClick={onClick}
+				data-videoid={videoId}
+				onMouseEnter={() => setRaised(true)}
+				onMouseLeave={() => setRaised(false)}
+				className={`glass-subtle flex w-full flex-row items-center gap-2 rounded-2xl p-2 text-left transition-transform duration-200 hover:scale-[1.02] ${
+					onClick ? "cursor-pointer" : "cursor-default"
+				}`}
+			>
+				<div className="w-[30%] shrink-0 overflow-hidden rounded-xl">
+					<Image
+						src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
+						alt={title ? `Thumbnail of ${title}` : "Video Thumbnail"}
+						width={320}
+						height={180}
+						className="h-auto w-full object-contain"
+					/>
+				</div>
 
-					<Typography
-						variant="caption"
-						color="textSecondary"
-						sx={{ marginTop: 0.5, textAlign: "center" }}
-					>
-						{channelTitle && channelTitle}
-						{typeof viewCount === "number" &&
-							` ・ ${formatViewCount(viewCount)}視聴`}
-						{publishedAt && ` ・ ${timeAgo(publishedAt)}`}
-					</Typography>
-				</Box>
-			</Box>
+				<div
+					className={`min-w-0 flex-1 text-center text-sm ${
+						duration === undefined ? "w-[70%]" : "w-[60%]"
+					}`}
+				>
+					<p className="truncate font-medium">{title || ""}</p>
+					{channelTitle && (
+						<p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+							{channelTitle}
+						</p>
+					)}
+				</div>
+
+				{duration && (
+					<div className="shrink-0 whitespace-nowrap pr-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+						{formatDuration(duration)}
+					</div>
+				)}
+			</button>
+		);
+	}
+
+	function renderDefaultThumbnail() {
+		return (
+			<button
+				type="button"
+				onClick={onClick}
+				data-videoid={videoId}
+				onMouseEnter={() => setRaised(true)}
+				onMouseLeave={() => setRaised(false)}
+				className={`glass-surface group flex w-full flex-col items-center rounded-3xl p-2.5 text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${
+					onClick ? "cursor-pointer" : "cursor-default"
+				}`}
+			>
+				{raised && isPlayingOnHover ? (
+					<div className="w-full overflow-hidden rounded-2xl">
+						<YouTubePlayer
+							videoId={videoId}
+							style={{
+								objectFit: "contain",
+								pointerEvents: "none",
+							}}
+							width={320}
+						/>
+					</div>
+				) : (
+					<div className="w-full overflow-hidden rounded-2xl">
+						<Image
+							src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
+							alt={title ? `Thumbnail of ${title}` : "Video Thumbnail"}
+							width={320}
+							height={180}
+							className="h-auto w-full object-contain transition-transform duration-300 group-hover:scale-105"
+							loading="lazy"
+						/>
+					</div>
+				)}
+
+				<p className="mt-2 w-full max-w-[30ch] truncate text-center text-sm font-medium">
+					{title || ""}
+				</p>
+
+				<p className="mt-0.5 text-center text-xs text-neutral-500 dark:text-neutral-400">
+					{channelTitle && channelTitle}
+					{typeof viewCount === "number" &&
+						` ・ ${formatViewCount(viewCount)}視聴`}
+					{publishedAt && ` ・ ${timeAgo(publishedAt)}`}
+				</p>
+			</button>
 		);
 	}
 }

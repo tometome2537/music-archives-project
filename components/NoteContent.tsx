@@ -1,4 +1,3 @@
-import { Link } from "@mui/material";
 import type React from "react";
 
 export interface NoteContentProps {
@@ -22,14 +21,9 @@ const NoteContent: React.FC<NoteContentProps> = ({ content }) => {
 	const [results, hashtags] = findHashtags(content);
 
 	const hashtagLinks = hashtags.map((x) => (
-		<Link
-			href="#"
-			key={x}
-			color="primary"
-			sx={{ display: "inline", paddingRight: 1 }}
-		>
+		<span key={x} className="inline pr-1 text-primary dark:text-emerald-400">
 			{x}
-		</Link>
+		</span>
 	));
 
 	if (results === null && hashtagLinks === null) {

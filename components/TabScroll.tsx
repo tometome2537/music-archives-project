@@ -1,7 +1,5 @@
 "use client";
 
-import { Box, Container, Tab, Tabs } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { usePathname } from "next/navigation";
 import {
 	type ReactElement,
@@ -11,16 +9,15 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { GlassTabs } from "@/components/liquid-glass";
 import { useBrowserInfoContext } from "@/contexts/BrowserInfoContext";
 
 export type TabMap = {
 	value: string;
-	// icon: ReactElement<any>;
 	icon: ReactElement;
 	label: string;
 	scrollTo: number;
 	children: ReactNode;
-	// タブが切り替わった時に実行する処理
 	onClick?: () => void;
 };
 
@@ -28,15 +25,12 @@ export default function useTabScroll(
 	tabMaps: TabMap[],
 	setIsPlayerFullscreen: (value: React.SetStateAction<boolean>) => void,
 ) {
-	const theme = useTheme();
 	const { isMobile } = useBrowserInfoContext();
 	const pathname = usePathname();
 
-	// 最新の tabMaps と activeTab をイベントリスナーやエフェクトから参照するための Ref
 	const tabMapsRef = useRef<TabMap[]>(tabMaps);
 	tabMapsRef.current = tabMaps;
 
-	// 現在選択されているタブ（初期値はURLパスから決定）
 	const [activeTab, setActiveTab] = useState<string>(() => {
 		const tabName = pathname.split("/")[1] ?? "";
 		const tab = tabMaps.find((x) => x.value === tabName);
@@ -45,19 +39,14 @@ export default function useTabScroll(
 	const activeTabRef = useRef<string>(activeTab);
 	activeTabRef.current = activeTab;
 
-	// scrollContainerRef: スクロールコンテナの要素を参照するための useRef を定義
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-
-	// タブ切り替えのスクロール中かどうか
 	const [isTabScrolling, setIsTabScrolling] = useState(false);
 
-	// プログラムによるスクロール中かどうか（スムーズスクロール途中にスナップで引き戻されるのを防ぐ）
 	const isProgrammaticScrollRef = useRef(false);
 	const programmaticTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
 		null,
 	);
 
-	// 指定されたタブインデックスの位置にスクロールする関数
 	const scrollToTabIndex = useCallback(
 		(index: number, behavior: ScrollBehavior = "smooth") => {
 			const scrollContainer = scrollContainerRef.current;
@@ -85,7 +74,6 @@ export default function useTabScroll(
 		[],
 	);
 
-	// URL (pathname) が外部から変更された場合のみ activeTab を同期する
 	useEffect(() => {
 		const tabName = pathname.split("/")[1] ?? "";
 		const tab = tabMapsRef.current.find((x) => x.value === tabName);
@@ -94,10 +82,8 @@ export default function useTabScroll(
 		}
 	}, [pathname]);
 
-	// 初回マウント判定（初回はアニメーションなしで正しい位置へ移動）
 	const isInitialMountRef = useRef(true);
 
-	// activeTab の変更時にスクロール・URL更新・onClick を実行する
 	useEffect(() => {
 		const index = tabMapsRef.current.findIndex(
 			(item) => item.value === activeTab,
@@ -126,7 +112,6 @@ export default function useTabScroll(
 		targetTab.onClick?.();
 	}, [activeTab, scrollToTabIndex, setIsPlayerFullscreen]);
 
-	// リサイズと手動横スクロールを監視
 	useEffect(() => {
 		if (typeof window === "undefined") return;
 		const scrollContainer = scrollContainerRef.current;
@@ -193,101 +178,59 @@ export default function useTabScroll(
 		};
 	}, [scrollToTabIndex]);
 
-	const activeTabIndex = tabMaps.findIndex((item) => item.value === activeTab);
-
 	const mainContents = (): React.ReactNode => {
 		return (
-			<Box
-				ref={scrollContainerRef}
-				sx={{
-					// ブラウザ画面の横幅ぴったりで親要素を展開。横スクロールを可能にする。
-					width: "100%",
-					overflowX: "scroll",
-				}}
-			>
-				<Box
-					sx={{
-						// Viewの数だけ横に並べる。
-						width: "100%",
-						display: "flex",
-					}}
-				>
+			<div ref={scrollContainerRef} className="w-full overflow-x-scroll">
+				<div className="flex w-full">
 					{tabMaps.map((x) => (
-						<Box
+						<div
 							key={x.value}
-							sx={{
-								flex: "0 0 100%",
-								width: "100%",
-								height: "100vh",
-								// ↓ tabViewの縦スクロールを切るのに必要。
-								overflowY: "scroll",
-								// scrollSnapAlign: "start",
-								borderRight: isTabScrolling ? 1 : 0,
-							}}
+							className={`h-screen w-full flex-[0_0_100%] overflow-y-scroll ${
+								isTabScrolling
+									? "border-r border-black/10 dark:border-white/10"
+									: ""
+							}`}
 						>
-							<Container
-								component="main"
-								sx={{
-									// overflowY: isPlayerFullscreen
-									//     ? "hidden"
-									//     : "auto",
-									paddingBottom: "40vh",
-								}}
-							>
+							<main className="mx-auto w-full max-w-7xl px-3 pb-[40vh] sm:px-6">
 								{x.children}
-							</Container>
-						</Box>
+							</main>
+						</div>
 					))}
-				</Box>
-			</Box>
+				</div>
+			</div>
 		);
 	};
 
 	const tabs = (): React.ReactNode => {
+		if (tabMaps.length < 2) return null;
+
+		const tabKey = (v: string) => (v === "" ? "__home__" : v);
+		const fromKey = (k: string) => (k === "__home__" ? "" : k);
+
 		return (
-			<>
-				{tabMaps.length >= 2 && (
-					<Container
-						disableGutters
-						sx={{
-							minWidth: "100vw",
-							flexShrink: 0,
-							backgroundColor: theme.palette.background.paper,
-						}}
-					>
-						<Tabs
-							value={Math.max(activeTabIndex, 0)}
-							variant="fullWidth"
-							sx={{
-								"& .MuiTabs-flexContainer": {
-									justifyContent: "space-around",
-									backgroundColor: theme.palette.background.paper,
-								},
-								backgroundColor: theme.palette.background.paper,
-							}}
-						>
-							{tabMaps.map((x, index) => (
-								<Tab
-									key={x.value}
-									icon={x.icon}
-									onClick={() => {
-										setActiveTab(x.value);
-										setIsPlayerFullscreen(false);
-										scrollToTabIndex(index, "smooth");
-									}}
-									sx={{
-										minWidth: 0,
-										padding: 0,
-										textTransform: "none",
-									}}
-									label={isMobile ? undefined : x.label}
-									iconPosition="top"
-								/>
-							))}
-						</Tabs>
-					</Container>
-				)}
-			</>
+			<div className="pointer-events-none flex w-full shrink-0 justify-center px-3 pb-3 pt-1.5">
+				<GlassTabs
+					aria-label="メインナビゲーション"
+					size="lg"
+					value={tabKey(activeTab)}
+					onValueChange={(nextKey) => {
+						const nextVal = fromKey(nextKey);
+						const idx = tabMaps.findIndex((t) => t.value === nextVal);
+						setActiveTab(nextVal);
+						setIsPlayerFullscreen(false);
+						if (idx !== -1) {
+							scrollToTabIndex(idx, "smooth");
+						}
+					}}
+					options={tabMaps.map((x) => ({
+						value: tabKey(x.value),
+						icon: x.icon,
+						label: isMobile ? "" : x.label,
+						"aria-label": x.label,
+					}))}
+					className="pointer-events-auto shadow-lg"
+				/>
+			</div>
 		);
 	};
 

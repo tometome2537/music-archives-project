@@ -1,6 +1,5 @@
-import { Avatar, Box, Chip, Typography } from "@mui/material";
-import { blue } from "@mui/material/colors";
-import { useTheme } from "@mui/material/styles";
+"use client";
+
 import Linkify from "linkify-react";
 import { useRef, useState } from "react";
 import Link from "./Link";
@@ -13,7 +12,6 @@ type DescriptionProps = {
 	maxLine: number;
 };
 
-// 1行の高さ
 const LINE_TO_PIXEL = 32;
 
 const getLogoPath = (hostname: string): string => {
@@ -31,32 +29,6 @@ const getLogoPath = (hostname: string): string => {
 	return logoMap[hostname] || "";
 };
 
-// YouTube動画タイトルフェッチ用フック
-// const useYouTubeVideoTitle = (videoId: string) => {
-// 	// const apiData = useApiDataContext();
-// 	const [label, setLabel] = useState<string>("");
-
-// 	const fetchVideo = async () => {
-// 		// try {
-// 		//     const response = await apiData.YdbVideo.getDataWithParams({
-// 		//         videoids: videoId,
-// 		//     });
-// 		//     const title = response?.videos[0]?.videoYouTubeApi?.snippet.title;
-// 		//     if (title) setLabel(title);
-// 		// } catch (error) {
-// 		//     console.error("Error fetching video title:", error);
-// 		// }
-// 	};
-
-// 	// コンポーネントマウント時にフェッチを実行
-// 	useState(() => {
-// 		fetchVideo();
-// 	});
-
-// 	return { label };
-// };
-
-// リンク描画用コンポーネント
 const LinkRenderer = ({
 	attributes,
 	content,
@@ -64,7 +36,6 @@ const LinkRenderer = ({
 	attributes: { [attr: string]: React.ReactNode };
 	content: string;
 }) => {
-	// let videoId = "";
 	let isYouTubeLink = false;
 
 	try {
@@ -76,44 +47,34 @@ const LinkRenderer = ({
 			(/youtube.com/i.test(url.hostname) && pathSegments[0] === "watch")
 		) {
 			isYouTubeLink = true;
-			// videoId =
-			// 	url.hostname === "youtu.be"
-			// 		? pathSegments[0]
-			// 		: (url.searchParams.get("v") ?? "");
 		}
 
-		if (isYouTubeLink) {
-			return (
-				<Link {...attributes}>
-					<Chip
-						size="small"
-						avatar={<Avatar src="/yt_logo.png" />}
-						label={content}
-					/>
-				</Link>
-			);
-		}
-
-		const avatarSrc = getLogoPath(url.hostname);
+		const avatarSrc = isYouTubeLink
+			? "/yt_logo.png"
+			: getLogoPath(url.hostname);
 		if (avatarSrc) {
 			return (
-				<Link {...attributes}>
-					<Chip
-						size="small"
-						avatar={<Avatar src={avatarSrc} />}
-						label={content}
+				<Link
+					{...(attributes as Record<string, unknown>)}
+					underline="none"
+					className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-black/10 bg-white/60 px-2.5 py-0.5 align-middle text-xs font-medium text-neutral-800 backdrop-blur-sm transition hover:bg-white/80 dark:border-white/15 dark:bg-white/10 dark:text-neutral-100 dark:hover:bg-white/20"
+				>
+					<img
+						src={avatarSrc}
+						alt=""
+						className="size-4 shrink-0 rounded-full object-cover"
 					/>
+					<span className="truncate">{content}</span>
 				</Link>
 			);
 		}
 
-		return <Link {...attributes}>{content}</Link>;
+		return <Link {...(attributes as Record<string, unknown>)}>{content}</Link>;
 	} catch {
-		return <Link {...attributes}>{content}</Link>;
+		return <Link {...(attributes as Record<string, unknown>)}>{content}</Link>;
 	}
 };
 
-// ハッシュタグ描画コンポーネント
 const HashtagRenderer = ({
 	attributes,
 	content,
@@ -121,12 +82,15 @@ const HashtagRenderer = ({
 	attributes: { [attr: string]: React.ReactNode };
 	content: string;
 }) => (
-	<Link style={{ color: blue[400] }} underline="none" {...attributes}>
+	<Link
+		className="text-sky-500 hover:underline dark:text-sky-400"
+		underline="none"
+		{...(attributes as Record<string, unknown>)}
+	>
 		{content}
 	</Link>
 );
 
-// メンション描画コンポーネント
 const MentionRenderer = ({
 	attributes,
 	content,
@@ -134,7 +98,11 @@ const MentionRenderer = ({
 	attributes: { [attr: string]: React.ReactNode };
 	content: string;
 }) => (
-	<Link style={{ color: blue[400] }} underline="none" {...attributes}>
+	<Link
+		className="text-sky-500 hover:underline dark:text-sky-400"
+		underline="none"
+		{...(attributes as Record<string, unknown>)}
+	>
 		{content}
 	</Link>
 );
@@ -142,8 +110,7 @@ const MentionRenderer = ({
 export default function Description(props: DescriptionProps) {
 	const { text, maxLine, date } = props;
 
-	const theme = useTheme();
-	const contentRef = useRef<HTMLDivElement>(null);
+	const contentRef = useRef<HTMLSpanElement>(null);
 	const [isExpanded, setIsExpanded] = useState(false);
 
 	const formattedDate = date
@@ -172,36 +139,34 @@ export default function Description(props: DescriptionProps) {
 	const toggle = () => setIsExpanded((prev) => !prev);
 
 	return (
-		<Box
-			style={{
-				whiteSpace: "pre-line",
-				backgroundColor: theme.palette.background.default,
-				margin: "0 10px",
-				borderRadius: "1em",
-				cursor: isExpanded ? "default" : "pointer",
-			}}
-			onClick={() => !isExpanded && toggle()}
-		>
-			<Linkify
-				as="span"
-				options={{
-					...linkifyOptions,
-					target: "_blank",
-				}}
+		<div className="glass-subtle mx-2.5 rounded-2xl p-3.5 text-sm leading-relaxed whitespace-pre-line">
+			<div
 				style={{
-					height: isExpanded ? "auto" : maxLine * LINE_TO_PIXEL,
+					maxHeight: isExpanded ? "none" : maxLine * LINE_TO_PIXEL,
 					overflow: "hidden",
 				}}
-				ref={contentRef}
 			>
-				{formattedDate ? `${formattedDate}\n${text}` : text}
-			</Linkify>
-			<Typography
-				onClick={() => isExpanded && toggle()}
-				style={{ cursor: "pointer" }}
+				<Linkify
+					as="span"
+					options={{
+						...linkifyOptions,
+						target: "_blank",
+					}}
+					ref={contentRef}
+				>
+					{formattedDate ? `${formattedDate}\n${text}` : text}
+				</Linkify>
+			</div>
+			<button
+				type="button"
+				onClick={(e) => {
+					e.stopPropagation();
+					toggle();
+				}}
+				className="mt-2 cursor-pointer text-xs font-semibold text-primary hover:underline dark:text-emerald-400"
 			>
 				{isExpanded ? "一部を表示" : "...もっと見る"}
-			</Typography>
-		</Box>
+			</button>
+		</div>
 	);
 }

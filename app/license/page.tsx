@@ -1,5 +1,5 @@
-import { Box } from "@mui/material";
 import licensesJson from "@/app/license/licenses.json";
+import { GlassCard } from "@/components/liquid-glass";
 import Navbar from "@/components/Navbar/Navbar";
 
 type License = {
@@ -14,61 +14,39 @@ export default function Home() {
 	return (
 		<>
 			<Navbar />
-			<Box style={{ padding: "40px" }}>
-				<h1 style={{ fontSize: "2.5rem", marginBottom: "20px" }}>
-					ライセンス情報
-				</h1>
-				<p style={{ fontSize: "1.1rem", marginBottom: "30px" }}>
-					このアプリケーションで使用されている依存関係のライセンス情報を以下に示します。
-				</p>
-				<ul style={{ listStyleType: "none", padding: 0 }}>
+			<main className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
+				<GlassCard className="mb-6 p-6 sm:p-8">
+					<h1 className="mb-3 text-2xl font-bold sm:text-3xl">
+						ライセンス情報
+					</h1>
+					<p className="text-sm text-neutral-600 dark:text-neutral-300 sm:text-base">
+						このアプリケーションで使用されている依存関係のライセンス情報を以下に示します。
+					</p>
+				</GlassCard>
+				<ul className="space-y-3">
 					{Object.entries(licenses).map(([packageName, details]) => (
-						<li
-							key={packageName}
-							style={{
-								marginBottom: "20px",
-								padding: "15px",
-								border: "1px solid #ddd",
-								borderRadius: "8px",
-							}}
-						>
-							<Box
-								style={{
-									fontSize: "1.2rem",
-									fontWeight: "bold",
-								}}
-							>
-								{packageName}
-							</Box>
-							<Box
-								style={{
-									marginTop: "5px",
-									fontSize: "1rem",
-								}}
-							>
+						<li key={packageName} className="glass-surface rounded-2xl p-4">
+							<div className="text-base font-semibold">{packageName}</div>
+							<div className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">
 								<strong>ライセンス:</strong> {details.licenses}
-							</Box>
+							</div>
 							{details.repository && (
-								<Box style={{ marginTop: "10px" }}>
+								<div className="mt-1.5 break-all text-sm">
 									<strong>リポジトリ:</strong>{" "}
 									<a
 										href={details.repository}
 										target="_blank"
 										rel="noreferrer"
-										style={{
-											color: "#0070f3",
-											textDecoration: "none",
-											fontWeight: "bold",
-										}}
+										className="font-semibold text-primary hover:underline dark:text-emerald-400"
 									>
 										{details.repository}
 									</a>
-								</Box>
+								</div>
 							)}
 						</li>
 					))}
 				</ul>
-			</Box>
+			</main>
 		</>
 	);
 }

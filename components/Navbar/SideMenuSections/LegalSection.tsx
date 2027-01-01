@@ -1,38 +1,37 @@
-import { Computer, Policy, PrivacyTip } from "@mui/icons-material";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
+import { FileText, Laptop, ShieldCheck } from "lucide-react";
 
 export function LegalSection() {
 	return (
-		<>
-			<ListItem disablePadding>
-				<ListItemButton component="a" href="/license" target="_blank">
-					<ListItemIcon>
-						<Computer sx={{ color: "rgb(165, 82, 242)" }} />
-					</ListItemIcon>
-					<ListItemText primary="ライセンス情報" />
-				</ListItemButton>
-			</ListItem>
+		<div className="space-y-0.5 px-2">
+			<a
+				href="/license"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<Laptop className="size-5 shrink-0 text-[#a552f2]" />
+				<span>ライセンス情報</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton component="a" href="/tos" target="_blank">
-					<ListItemIcon>
-						<Policy sx={{ color: "rgb(165, 82, 242)" }} />
-					</ListItemIcon>
-					<ListItemText primary="利用規約" />
-				</ListItemButton>
-			</ListItem>
+			<a
+				href="/tos"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<FileText className="size-5 shrink-0 text-[#a552f2]" />
+				<span>利用規約</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton component="a" href="/policy" target="_blank">
-					<ListItemIcon>
-						<PrivacyTip sx={{ color: "rgb(165, 82, 242)" }} />
-					</ListItemIcon>
-					<ListItemText primary="プライバシーポリシー" />
-				</ListItemButton>
-			</ListItem>
-		</>
+			<a
+				href="/policy"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<ShieldCheck className="size-5 shrink-0 text-[#a552f2]" />
+				<span>プライバシーポリシー</span>
+			</a>
+		</div>
 	);
 }
