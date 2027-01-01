@@ -1,14 +1,12 @@
 "use client";
 
-import MenuIcon from "@mui/icons-material/Menu";
-import { AppBar, Box, Container, Link, Toolbar } from "@mui/material";
-import IconButton from "@mui/material/IconButton";
-import { useTheme } from "@mui/material/styles";
+import { Menu } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
+import { GlassButton } from "@/components/liquid-glass";
 import { useBrowserInfoContext } from "@/contexts/BrowserInfoContext";
-import rgbToHex from "@/libs/colorConverter";
 import SideMenu from "./SideMenu";
 
 type NavbarProps = {
@@ -18,165 +16,105 @@ type NavbarProps = {
 };
 
 export default function Navbar(props: NavbarProps) {
-	// テーマ設定を取得
-	const theme = useTheme();
-	// ブラウザ情報を取得
 	const { isMobile } = useBrowserInfoContext();
-
-	// メニューの開閉
 	const [menu, setMenu] = useState<boolean>(false);
-
-	// NavbarのHTMLが保存される
-	const NavbarRef = useRef<HTMLDivElement | null>(null);
-
-	// Navbarの高さ
+	const navbarRef = useRef<HTMLElement | null>(null);
 	const [navbarHeight, setNavbarHeight] = useState<number | undefined>(
 		undefined,
 	);
 
-	// BottomNavigationの高さを調べる
 	useEffect(() => {
-		if (typeof window !== "undefined") {
-			// タブバーの高さを再計算する関数
-			const updateNavHeight = () => {
-				if (NavbarRef.current) {
-					const height = NavbarRef.current.clientHeight;
-					if (props.setNavbarHeight) {
-						props.setNavbarHeight(height);
-					}
-					setNavbarHeight(height);
+		if (typeof window === "undefined") return;
+		const updateNavHeight = () => {
+			if (navbarRef.current) {
+				const height = navbarRef.current.clientHeight;
+				if (props.setNavbarHeight) {
+					props.setNavbarHeight(height);
 				}
-			};
+				setNavbarHeight(height);
+			}
+		};
 
-			// 初回の高さ計算
-			updateNavHeight();
+		updateNavHeight();
+		window.addEventListener("resize", updateNavHeight);
 
-			// ウィンドウリサイズ時に高さを再計算
-			window.addEventListener("resize", updateNavHeight);
-
-			// クリーンアップ: コンポーネントがアンマウントされたときにイベントリスナーを削除
-			return () => {
-				window.removeEventListener("resize", updateNavHeight);
-			};
+		const observer =
+			typeof ResizeObserver !== "undefined" && navbarRef.current
+				? new ResizeObserver(updateNavHeight)
+				: null;
+		if (observer && navbarRef.current) {
+			observer.observe(navbarRef.current);
 		}
-	});
+
+		return () => {
+			window.removeEventListener("resize", updateNavHeight);
+			observer?.disconnect();
+		};
+	}, [props.setNavbarHeight]);
 
 	return (
 		<>
-			<AppBar
-				ref={NavbarRef}
-				position="fixed"
-				color="default"
-				sx={{
-					...{
-						// ↓ 背景色の指定と背景の透過
-						backgroundColor: `rgba(
-                            ${rgbToHex(theme.palette.background.paper).r},
-                            ${rgbToHex(theme.palette.background.paper).g},
-                            ${rgbToHex(theme.palette.background.paper).b},
-                            0.75)`,
-						// 背景をぼかす
-						backdropFilter: "blur(15px)",
-						// 背景をぼかす{Safari(WebKit)対応}
-						WebkitBackdropFilter: "blur(15px)",
-					},
-					...props.style,
-				}}
+			<header
+				ref={navbarRef}
+				className="glass-surface fixed inset-x-0 top-0 z-40 border-x-0 border-t-0"
+				style={props.style}
 			>
-				<Container maxWidth="xl">
-					<Toolbar
-						sx={{
-							width: isMobile ? "100%" : undefined,
-							padding: "0",
-						}}
-					>
-						{!isMobile && (
-							<>
-								<IconButton
-									color="inherit"
-									aria-label="open drawer"
-									onClick={() => {
-										setMenu(true);
-									}}
-									edge="start"
-									sx={[
-										{
-											height: "40",
-											mr: 2,
-										},
-									]}
-								>
-									<MenuIcon />
-								</IconButton>
-								<Link href="/" sx={{ margin: "0.25 auto" }}>
+				<div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-3 py-2 sm:px-5">
+					{!isMobile && (
+						<>
+							<GlassButton
+								aria-label="メニューを開く"
+								size="sm"
+								className="size-10 !px-0"
+								onClick={() => setMenu(true)}
+							>
+								<Menu className="size-5" />
+							</GlassButton>
+							<Link
+								href="/"
+								className="shrink-0 overflow-hidden rounded-xl transition-transform hover:scale-105"
+							>
+								<Image
+									src="/icon_border_radius.png"
+									alt="ぷらそにかアーカイブスロゴ"
+									width={34}
+									height={34}
+								/>
+							</Link>
+							<div className="flex-1" />
+						</>
+					)}
+
+					<div className={isMobile ? "w-full" : "w-[70%]"}>
+						{isMobile && (
+							<div className="mb-1.5 flex items-center justify-between">
+								<Link href="/" className="shrink-0 overflow-hidden rounded-xl">
 									<Image
 										src="/icon_border_radius.png"
 										alt="ぷらそにかアーカイブスロゴ"
-										width={30}
-										height={30}
+										width={36}
+										height={36}
 									/>
 								</Link>
-								<Box sx={{ flexGrow: 1 }} />
-							</>
-						)}
-
-						<Box
-							sx={{
-								width: isMobile ? "100%" : "70%",
-							}}
-						>
-							{isMobile && (
-								<Box
-									sx={{
-										display: "flex",
-									}}
+								<GlassButton
+									aria-label="メニューを開く"
+									size="sm"
+									className="size-9 !px-0"
+									onClick={() => setMenu(true)}
 								>
-									<Link
-										href="/"
-										sx={{
-											paddingTop: 0.75,
-											paddingBottom: 0.25,
-										}}
-									>
-										<Image
-											src="/icon_border_radius.png"
-											alt="ぷらそにかアーカイブスロゴ"
-											width={40}
-											height={40}
-										/>
-									</Link>
-									<Box sx={{ flexGrow: 1 }} />
-									<IconButton
-										color="inherit"
-										aria-label="open drawer"
-										onClick={() => {
-											setMenu(true);
-										}}
-										edge="start"
-										sx={[
-											{
-												mr: 2,
-											},
-										]}
-									>
-										<MenuIcon />
-									</IconButton>
-								</Box>
-							)}
-							{props.children}
-						</Box>
+									<Menu className="size-5" />
+								</GlassButton>
+							</div>
+						)}
+						{props.children}
+					</div>
 
-						{!isMobile && <Box sx={{ flexGrow: 1 }} />}
-					</Toolbar>
-				</Container>
-			</AppBar>
-			<Toolbar
-				sx={{
-					height: navbarHeight,
-				}}
-			/>
+					{!isMobile && <div className="flex-1" />}
+				</div>
+			</header>
 
-			{/* サイドメニュー */}
+			<div style={{ height: navbarHeight ?? 64 }} aria-hidden="true" />
+
 			<SideMenu open={menu} onClose={() => setMenu(false)} />
 		</>
 	);

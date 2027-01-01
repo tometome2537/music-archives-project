@@ -1,4 +1,3 @@
-import { Box } from "@mui/material";
 import type { Dispatch, SetStateAction } from "react";
 import Description from "@/components/Description";
 import PlayerPlaylist from "../Player/PlayerPlaylist";
@@ -35,47 +34,18 @@ export default function PlayerInfo({
 	);
 
 	return (
-		<Box
-			sx={{
-				width: width,
-				maxWidth: "100%",
-				margin: "0 auto",
-				display: isPlayerFullscreen ? "block" : "none",
-				flex: 1,
-				minHeight: 0,
-				overflowY: "auto",
-				paddingBottom: 2,
-			}}
+		<div
+			className="mx-auto min-h-0 max-w-full flex-1 overflow-y-auto px-2 pb-24"
+			style={{ width }}
 		>
-			{/* 動画タイトル */}
-			<h3
-				style={{
-					display: "block",
-					whiteSpace: "nowrap",
-					overflow: "hidden",
-					textOverflow: "ellipsis",
-				}}
-			>
-				{displayTitle}
-			</h3>
-
-			{/* チャンネル名 */}
-			<p
-				style={{
-					display: "block",
-					whiteSpace: "nowrap",
-					overflow: "hidden",
-					textOverflow: "ellipsis",
-				}}
-			>
+			<h3 className="mt-2 truncate text-base font-bold">{displayTitle}</h3>
+			<p className="truncate text-sm text-neutral-500 dark:text-neutral-400">
 				{displayAuthor}
 			</p>
 
-			{/* 概要欄の上に表示するnode */}
-			{playerItem?.node ? <Box>{playerItem?.node}</Box> : null}
+			{playerItem?.node ? <div className="my-2">{playerItem?.node}</div> : null}
 
-			{/* 概要欄 */}
-			<Box style={{ margin: "0.5em" }}>
+			<div className="my-2">
 				{isPlayerFullscreen && playerItem?.description && (
 					<Description
 						text={playerItem.description}
@@ -83,8 +53,8 @@ export default function PlayerInfo({
 						maxLine={2}
 					/>
 				)}
-			</Box>
-			{/* モバイル用プレイリスト */}
+			</div>
+
 			{isMobile && isPlayerFullscreen && (
 				<PlayerPlaylist
 					isFullscreen={isPlayerFullscreen}
@@ -95,6 +65,6 @@ export default function PlayerInfo({
 					setPlayerItem={setPlayerItem}
 				/>
 			)}
-		</Box>
+		</div>
 	);
 }

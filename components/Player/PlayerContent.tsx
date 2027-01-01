@@ -1,13 +1,9 @@
-import AlbumIcon from "@mui/icons-material/Album";
-import PauseIcon from "@mui/icons-material/Pause";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import SkipNextIcon from "@mui/icons-material/SkipNext";
-import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
-import { Box, IconButton, Slider, Typography } from "@mui/material";
+import { Disc3, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import Image from "next/image";
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useState } from "react";
 import type { YouTubePlayer } from "react-youtube";
+import { GlassButton } from "@/components/liquid-glass";
 import type { YouTubePlayerState } from "@/components/YouTubePlayerView";
 import YouTubePlayerView from "@/components/YouTubePlayerView";
 import { useAppleMusic } from "@/contexts/AppleMusicContext";
@@ -60,7 +56,6 @@ export default function PlayerContent({
 	const [duration, setDuration] = useState<number>(0);
 	const [seekingTime, setSeekingTime] = useState<number | null>(null);
 
-	// Apple Music の再生位置・総再生時間を監視
 	useEffect(() => {
 		const instance = musicKit.instance;
 		if (!isAppleMusic || !instance) return;
@@ -132,7 +127,6 @@ export default function PlayerContent({
 	const displayTime = seekingTime ?? currentTime;
 	const maxDuration = duration > 0 ? duration : (playerItem?.duration ?? 0);
 
-	// 再生/一時停止ボタンのクリックハンドラー
 	const handlePlayPause = (e: React.MouseEvent) => {
 		e.stopPropagation();
 		if (isAppleMusic) {
@@ -168,14 +162,22 @@ export default function PlayerContent({
 		}
 	};
 
-	// プレイヤーアイテムのクリックハンドラー
 	const handlePlayerItemClick = () => {
 		setIsFullscreen(!isFullscreen);
 	};
 
+	const commitSeek = async (value: number) => {
+		try {
+			await musicKit.instance?.seekToTime(value);
+			setCurrentTime(value);
+		} catch (err) {
+			console.error("Failed to seek Apple Music:", err);
+		}
+		setSeekingTime(null);
+	};
+
 	return (
 		<>
-			{/* プレイヤー */}
 			{playerItem?.type === PlayerType.YouTube ? (
 				<YouTubePlayerView
 					videoId={
@@ -186,7 +188,7 @@ export default function PlayerContent({
 					aspectRatio={aspectRatio}
 					width={width}
 					style={{
-						margin: "0 auto",
+						margin: isFullscreen ? "0 auto" : "0",
 						maxWidth: "100%",
 						maxHeight: "100%",
 						flexShrink: 0,
@@ -197,218 +199,158 @@ export default function PlayerContent({
 					startSeconds={startSeconds}
 				/>
 			) : (
-				<Box
-					sx={{
-						display: "flex",
-						flexDirection: "column",
-						alignItems: "center",
-						margin: "0 auto",
-						maxWidth: "100%",
-						flexShrink: 0,
-					}}
+				<div
+					className={`flex max-w-full shrink-0 flex-col items-center ${
+						isFullscreen ? "mx-auto" : ""
+					}`}
 				>
-					<Box
-						onClick={!isFullscreen ? handlePlayerItemClick : undefined}
-						sx={{
-							width: width,
-							height: width / aspectRatio,
-							maxWidth: "100%",
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "center",
-							cursor: !isFullscreen ? "pointer" : "default",
-							bgcolor: "action.hover",
-							borderRadius: "0.6em",
-							overflow: "hidden",
-						}}
-					>
-						{artworkUrl ? (
-							<Image
-								width={width}
-								height={width / aspectRatio}
-								src={artworkUrl}
-								alt={artworkAlt || ""}
-								style={{
-									width: "100%",
-									height: "100%",
-									objectFit: "cover",
-									borderRadius: "0.6em",
-								}}
-							/>
-						) : (
-							<AlbumIcon sx={{ fontSize: Math.min(width * 0.5, 96) }} />
-						)}
-					</Box>
-
-					{/* フルスクリーン時の Apple Music シークバー＆再生コントロール */}
-					{isFullscreen && isAppleMusic && (
-						<Box
-							sx={{
+					{isFullscreen ? (
+						<div
+							className="flex max-w-full items-center justify-center overflow-hidden rounded-2xl bg-black/5 shadow-md dark:bg-white/10"
+							style={{
 								width: width,
-								maxWidth: "90vw",
-								mt: 1.5,
-								px: 1,
+								height: width / aspectRatio,
 							}}
 						>
-							<Slider
-								size="small"
+							{artworkUrl ? (
+								<Image
+									width={width}
+									height={width / aspectRatio}
+									src={artworkUrl}
+									alt={artworkAlt || ""}
+									className="h-full w-full object-cover"
+								/>
+							) : (
+								<Disc3
+									className="text-neutral-400"
+									style={{
+										width: Math.min(width * 0.5, 96),
+										height: Math.min(width * 0.5, 96),
+									}}
+								/>
+							)}
+						</div>
+					) : (
+						<button
+							type="button"
+							onClick={handlePlayerItemClick}
+							aria-label="プレイヤーを拡大"
+							className="flex max-w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl bg-black/5 shadow-md dark:bg-white/10"
+							style={{
+								width: width,
+								height: width / aspectRatio,
+							}}
+						>
+							{artworkUrl ? (
+								<Image
+									width={width}
+									height={width / aspectRatio}
+									src={artworkUrl}
+									alt={artworkAlt || ""}
+									className="h-full w-full object-cover"
+								/>
+							) : (
+								<Disc3
+									className="text-neutral-400"
+									style={{
+										width: Math.min(width * 0.5, 96),
+										height: Math.min(width * 0.5, 96),
+									}}
+								/>
+							)}
+						</button>
+					)}
+
+					{isFullscreen && isAppleMusic && (
+						<div className="mt-3 max-w-[90vw] px-2" style={{ width }}>
+							<input
+								type="range"
 								min={0}
 								max={maxDuration > 0 ? maxDuration : 1}
+								step={0.5}
 								value={maxDuration > 0 ? Math.min(displayTime, maxDuration) : 0}
 								disabled={maxDuration <= 0}
 								aria-label="再生位置"
-								onChange={(_, value) => {
-									if (typeof value === "number") {
-										setSeekingTime(value);
-									}
-								}}
-								onChangeCommitted={async (_, value) => {
-									if (typeof value === "number") {
-										try {
-											await musicKit.instance?.seekToTime(value);
-											setCurrentTime(value);
-										} catch (err) {
-											console.error("Failed to seek Apple Music:", err);
-										}
-									}
-									setSeekingTime(null);
-								}}
-								sx={{
-									py: 1,
-									"& .MuiSlider-thumb": {
-										width: 12,
-										height: 12,
-									},
-								}}
+								onChange={(e) => setSeekingTime(Number(e.target.value))}
+								onMouseUp={(e) => commitSeek(Number(e.currentTarget.value))}
+								onTouchEnd={(e) => commitSeek(Number(e.currentTarget.value))}
+								className="h-1.5 w-full cursor-pointer accent-primary"
 							/>
-							<Box
-								sx={{
-									display: "flex",
-									justifyContent: "space-between",
-									mt: -0.5,
-								}}
-							>
-								<Typography variant="caption" color="text.secondary">
-									{formatTime(displayTime)}
-								</Typography>
-								<Typography variant="caption" color="text.secondary">
-									{formatTime(maxDuration)}
-								</Typography>
-							</Box>
+							<div className="mt-1 flex justify-between text-xs text-neutral-500 dark:text-neutral-400">
+								<span>{formatTime(displayTime)}</span>
+								<span>{formatTime(maxDuration)}</span>
+							</div>
 
-							<Box
-								sx={{
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "center",
-									gap: 1.5,
-									mt: 0.5,
-								}}
-							>
-								<IconButton
+							<div className="mt-2 flex items-center justify-center gap-3">
+								<GlassButton
+									size="md"
+									className="size-11 !px-0"
 									onClick={handlePrevious}
 									aria-label="前の曲"
-									size="large"
 								>
-									<SkipPreviousIcon fontSize="large" />
-								</IconButton>
-								<IconButton
+									<SkipBack className="size-5" />
+								</GlassButton>
+								<GlassButton
+									material="tinted"
+									size="lg"
+									className="size-13 !px-0 bg-primary text-white"
 									onClick={handlePlayPause}
 									aria-label={isPlaying ? "一時停止" : "再生"}
-									size="large"
-									sx={{
-										bgcolor: "primary.main",
-										color: "primary.contrastText",
-										"&:hover": {
-											bgcolor: "primary.dark",
-										},
-									}}
 								>
 									{isPlaying ? (
-										<PauseIcon fontSize="large" />
+										<Pause className="size-6" />
 									) : (
-										<PlayArrowIcon fontSize="large" />
+										<Play className="size-6" />
 									)}
-								</IconButton>
-								<IconButton
+								</GlassButton>
+								<GlassButton
+									size="md"
+									className="size-11 !px-0"
 									onClick={handleNext}
 									aria-label="次の曲"
-									size="large"
 								>
-									<SkipNextIcon fontSize="large" />
-								</IconButton>
-							</Box>
-						</Box>
+									<SkipForward className="size-5" />
+								</GlassButton>
+							</div>
+						</div>
 					)}
-				</Box>
+				</div>
 			)}
 
-			{/* ミニプレイヤービュー */}
 			{!isFullscreen && (
 				<>
-					<Box
+					<button
+						type="button"
 						onClick={handlePlayerItemClick}
-						onKeyDown={(e) => {
-							if (e.key === "Enter" || e.key === " ") {
-								e.preventDefault();
-								e.currentTarget.click();
-							}
-						}}
-						tabIndex={0}
-						// role="button"
 						aria-label="Toggle player fullscreen"
-						sx={{
-							cursor: "pointer",
-							maxWidth: "40%",
-							height: "auto",
-							margin: "auto 0",
-						}}
+						className="my-auto min-w-0 flex-1 cursor-pointer px-1 text-left"
 					>
-						<Box
-							sx={{
-								display: "block",
-								width: "auto",
-								whiteSpace: "nowrap",
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-							}}
-						>
+						<div className="truncate text-sm font-semibold">
 							{playerItem?.title || youTubePlayerState?.getVideoData.title}
-						</Box>
-						<Box
-							sx={{
-								display: "block",
-								width: "auto",
-								whiteSpace: "nowrap",
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-							}}
-						>
+						</div>
+						<div className="truncate text-xs text-neutral-500 dark:text-neutral-400">
 							{(
 								playerItem?.author ||
 								youTubePlayerState?.getVideoData.author ||
 								""
 							).replace(" - Topic", "")}
-						</Box>
-					</Box>
+						</div>
+					</button>
 
-					{/* ミニプレイヤー再生/一時停止ボタン */}
-					<Box
-						sx={{
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "center",
-							maxWidth: "20%",
-							margin: "auto",
-						}}
-					>
-						<IconButton
+					<div className="my-auto flex shrink-0 items-center justify-center pr-1">
+						<GlassButton
+							size="sm"
+							className="size-10 !px-0"
 							onClick={handlePlayPause}
 							aria-label={isPlaying ? "一時停止" : "再生"}
 						>
-							{isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
-						</IconButton>
-					</Box>
+							{isPlaying ? (
+								<Pause className="size-4" />
+							) : (
+								<Play className="size-4" />
+							)}
+						</GlassButton>
+					</div>
 				</>
 			)}
 		</>

@@ -1,28 +1,19 @@
 "use client";
 
-import AddIcon from "@mui/icons-material/Add";
-import AlbumIcon from "@mui/icons-material/Album";
-import CheckIcon from "@mui/icons-material/Check";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import {
-	Alert,
-	Box,
-	Button,
-	Card,
-	CardActionArea,
-	CardContent,
-	Chip,
-	CircularProgress,
-	IconButton,
-	Portal,
-	Snackbar,
-	Tooltip,
-	Typography,
-} from "@mui/material";
+	AlertCircle,
+	Check,
+	Disc3,
+	Info,
+	Loader2,
+	Play,
+	Plus,
+	RefreshCw,
+} from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Loading from "@/components/Loading";
+import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import type { InputValue } from "@/components/Navbar/SearchBar/SearchBar";
 import { useApiDataContext } from "@/contexts/ApiDataContext";
 import type { MediaItem, ResponseMusicApi } from "@/contexts/AppleMusicContext";
@@ -99,7 +90,15 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 		severity: "success" | "error";
 	}>({ open: false, message: "", severity: "success" });
 
-	// Entity ID -> Apple Music Artist ID マップ
+	useEffect(() => {
+		if (!feedback.open) return;
+		const timer = setTimeout(
+			() => setFeedback((prev) => ({ ...prev, open: false })),
+			3000,
+		);
+		return () => clearTimeout(timer);
+	}, [feedback.open]);
+
 	const appleMusicArtistIdByEntity = useMemo(() => {
 		const map = new Map<string, string>();
 		for (const account of apiData.AppleMusicAccount.data) {
@@ -114,7 +113,6 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 		return map;
 	}, [apiData.AppleMusicAccount.data]);
 
-	// Entity ID -> Entity Name マップ
 	const entityNameById = useMemo(() => {
 		const map = new Map<string, string>();
 		for (const entity of apiData.Entity.data) {
@@ -127,7 +125,6 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 		return map;
 	}, [apiData.Entity.data]);
 
-	// 現在再生中のアルバムを検知（UIのハイライト用）
 	useEffect(() => {
 		const instance = musicKit.instance;
 		if (!instance) return;
@@ -149,7 +146,6 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 
 	const isAuthorized = Boolean(musicKit.instance?.isAuthorized);
 
-	// Apple Music タブで有効な検索条件のみを抽出
 	const validInputs = useMemo(
 		() =>
 			props.inputValue.filter(
@@ -160,7 +156,6 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 		[props.inputValue],
 	);
 
-	// ライブラリ・検索データの取得
 	useEffect(() => {
 		const instance = musicKit.instance;
 		if (!instance || !isAuthorized) return;
@@ -195,14 +190,11 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 			try {
 				const storefront = instance.storefrontCountryCode || "jp";
 
-				// 検索ワードが存在しない場合はユーザーのライブラリを表示
 				if (validInputs.length === 0) {
 					await fetchUserLibrary();
 					return;
 				}
 
-				// メンバー・グループが選択されていて、他にテキスト等の検索条件がない場合は
-				// AppleMusicAccount の artistId を使って公式ディスコグラフィーを取得
 				const entityInputs = validInputs.filter(
 					(v) => v.categoryId === "actor" || v.categoryId === "organization",
 				);
@@ -250,7 +242,6 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 							}
 						}
 
-						// リリース日の新しい順にソート
 						mergedAlbums.sort((a, b) => {
 							const dateA = a.attributes?.releaseDate ?? "";
 							const dateB = b.attributes?.releaseDate ?? "";
@@ -268,7 +259,6 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 					}
 				}
 
-				// キーワード検索（メンバー名・楽曲名・アーティスト名・フリーテキスト）
 				const searchTerms = validInputs
 					.map((item) => {
 						if (
@@ -406,139 +396,108 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 		[musicKit.instance, addingAlbumIds, addedAlbumIds],
 	);
 
-	// 初期化エラーまたは未ログイン時
 	if (musicKit.error) {
 		return (
-			<Box sx={{ py: 4 }}>
-				<Alert severity="error">
-					Apple Music の初期化に失敗しました: {musicKit.error}
-				</Alert>
-			</Box>
+			<div className="py-8">
+				<div className="glass-surface flex items-center gap-3 rounded-2xl border-error/40 p-4 text-sm text-error dark:text-red-300">
+					<AlertCircle className="size-5 shrink-0" />
+					<span>Apple Music の初期化に失敗しました: {musicKit.error}</span>
+				</div>
+			</div>
 		);
 	}
 
 	if (!musicKit.isReady) {
 		return (
-			<Box sx={{ py: 8 }}>
+			<div className="py-16">
 				<Loading />
-			</Box>
+			</div>
 		);
 	}
 
 	if (!musicKit.instance?.isAuthorized) {
 		return (
-			<Box
-				sx={{
-					py: 8,
-					display: "flex",
-					flexDirection: "column",
-					alignItems: "center",
-					gap: 2,
-					textAlign: "center",
-				}}
-			>
-				<AppleMusicIcon sx={{ fontSize: 48 }} />
-				<Typography variant="h6">Apple Music にログインしてください</Typography>
-				<Typography variant="body2" color="text.secondary">
-					ログインするとライブラリの表示や楽曲の再生ができます。
-				</Typography>
-				<Button
-					variant="contained"
-					startIcon={<AppleMusicIcon sx={{ color: "inherit" }} />}
-					onClick={() => musicKit.instance?.authorize()}
-				>
-					Apple Music にログイン
-				</Button>
-			</Box>
+			<div className="flex justify-center py-14">
+				<GlassCard className="flex max-w-md flex-col items-center gap-4 p-8 text-center">
+					<AppleMusicIcon className="size-12" />
+					<h2 className="text-lg font-bold">
+						Apple Music にログインしてください
+					</h2>
+					<p className="text-sm text-neutral-600 dark:text-neutral-300">
+						ログインするとライブラリの表示や楽曲の再生ができます。
+					</p>
+					<GlassButton
+						material="tinted"
+						size="lg"
+						className="bg-primary text-white"
+						icon={<AppleMusicIcon className="size-4" />}
+						iconPosition="start"
+						onClick={() => musicKit.instance?.authorize()}
+					>
+						Apple Music にログイン
+					</GlassButton>
+				</GlassCard>
+			</div>
 		);
 	}
 
 	return (
-		<Box sx={{ py: 2 }}>
-			<Box
-				sx={{
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "space-between",
-					flexWrap: "wrap",
-					gap: 1,
-					mb: 2,
-				}}
-			>
-				<Box>
-					<Typography variant="h5" sx={{ fontWeight: "bold" }}>
+		<div className="py-4">
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h2 className="text-xl font-bold sm:text-2xl">
 						{libraryState.title}
-					</Typography>
+					</h2>
 					{libraryState.subtitle && (
-						<Typography variant="body2" color="text.secondary">
+						<p className="text-sm text-neutral-500 dark:text-neutral-400">
 							{libraryState.subtitle}
-						</Typography>
+						</p>
 					)}
-				</Box>
+				</div>
 
 				{libraryState.items.length > 0 && !libraryState.loading && (
-					<Chip
-						label={`${libraryState.items.length} 件`}
-						size="small"
-						variant="outlined"
-					/>
+					<span className="glass-subtle rounded-full px-3 py-1 text-xs font-semibold">
+						{libraryState.items.length} 件
+					</span>
 				)}
-			</Box>
+			</div>
 
 			{musicKit.instance.previewOnly && (
-				<Alert severity="info" sx={{ mb: 2 }}>
-					Apple Music サブスクリプションに未加入のため、試聴のみ再生されます。
-				</Alert>
+				<div className="glass-subtle mb-4 flex items-center gap-2.5 rounded-2xl border-sky-500/30 p-3.5 text-sm">
+					<Info className="size-4 shrink-0 text-sky-500" />
+					<span>
+						Apple Music サブスクリプションに未加入のため、試聴のみ再生されます。
+					</span>
+				</div>
 			)}
 
 			{libraryState.error && (
-				<Alert
-					severity="error"
-					sx={{ mb: 2 }}
-					action={
-						<Button
-							color="inherit"
-							size="small"
-							startIcon={<RefreshIcon />}
-							onClick={() => setReloadTrigger((c) => c + 1)}
-						>
-							再試行
-						</Button>
-					}
-				>
-					{libraryState.error}
-				</Alert>
+				<div className="glass-surface mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-error/40 p-4 text-sm text-error dark:text-red-300">
+					<div className="flex items-center gap-2.5">
+						<AlertCircle className="size-5 shrink-0" />
+						<span>{libraryState.error}</span>
+					</div>
+					<GlassButton
+						size="sm"
+						icon={<RefreshCw className="size-3.5" />}
+						iconPosition="start"
+						onClick={() => setReloadTrigger((c) => c + 1)}
+					>
+						再試行
+					</GlassButton>
+				</div>
 			)}
 
 			{libraryState.loading ? (
-				<Box sx={{ py: 8 }}>
+				<div className="py-16">
 					<Loading />
-				</Box>
+				</div>
 			) : libraryState.items.length === 0 ? (
-				<Box
-					sx={{
-						py: 8,
-						textAlign: "center",
-						color: "text.secondary",
-					}}
-				>
-					<Typography variant="body1">
-						表示できるアルバムが見つかりませんでした。
-					</Typography>
-				</Box>
+				<div className="py-16 text-center text-neutral-500 dark:text-neutral-400">
+					表示できるアルバムが見つかりませんでした。
+				</div>
 			) : (
-				<Box
-					sx={{
-						display: "grid",
-						gap: 2,
-						gridTemplateColumns: {
-							xs: "repeat(2, minmax(0, 1fr))",
-							sm: "repeat(3, minmax(0, 1fr))",
-							md: "repeat(4, minmax(0, 1fr))",
-							lg: "repeat(5, minmax(0, 1fr))",
-						},
-					}}
-				>
+				<div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
 					{libraryState.items.map((item) => {
 						const artworkUrl = formatArtworkUrl(item.attributes?.artwork?.url);
 						const releaseYear = getReleaseYear(item.attributes?.releaseDate);
@@ -550,162 +509,85 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 						const isAdding = addingAlbumIds.has(item.id);
 
 						return (
-							<Card
+							<div
 								key={item.id}
-								variant="outlined"
-								sx={{
-									position: "relative",
-									borderRadius: 2,
-									overflow: "hidden",
-									borderColor: isSelected ? "primary.main" : undefined,
-									borderWidth: isSelected ? 2 : 1,
-									display: "flex",
-									flexDirection: "column",
-								}}
+								className={`glass-surface group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${
+									isSelected ? "ring-2 ring-primary dark:ring-emerald-400" : ""
+								}`}
 							>
 								{canAddAlbum && (
-									<Tooltip
+									<button
+										type="button"
+										disabled={isAdding || isAdded}
+										onClick={(e) => handleAddAlbumToLibrary(e, item)}
 										title={
 											isAdded
 												? "ライブラリに追加済み"
 												: "アルバムをライブラリに追加"
 										}
+										aria-label={
+											isAdded
+												? "ライブラリに追加済み"
+												: "アルバムをライブラリに追加"
+										}
+										className="absolute top-2.5 right-2.5 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md transition hover:bg-black/80 disabled:cursor-default"
 									>
-										<Box
-											sx={{
-												position: "absolute",
-												top: 8,
-												right: 8,
-												zIndex: 2,
-											}}
-										>
-											<IconButton
-												size="small"
-												disabled={isAdding || isAdded}
-												onClick={(e) => handleAddAlbumToLibrary(e, item)}
-												aria-label={
-													isAdded
-														? "ライブラリに追加済み"
-														: "アルバムをライブラリに追加"
-												}
-												sx={{
-													bgcolor: "rgba(0, 0, 0, 0.65)",
-													color: "#FFFFFF",
-													"&:hover": {
-														bgcolor: "rgba(0, 0, 0, 0.85)",
-													},
-													"&.Mui-disabled": {
-														bgcolor: "rgba(0, 0, 0, 0.65)",
-														color: isAdded ? "#4caf50" : "#FFFFFF",
-													},
-												}}
-											>
-												{isAdding ? (
-													<CircularProgress size={18} color="inherit" />
-												) : isAdded ? (
-													<CheckIcon fontSize="small" />
-												) : (
-													<AddIcon fontSize="small" />
-												)}
-											</IconButton>
-										</Box>
-									</Tooltip>
+										{isAdding ? (
+											<Loader2 className="size-4 animate-spin" />
+										) : isAdded ? (
+											<Check className="size-4 text-emerald-400" />
+										) : (
+											<Plus className="size-4" />
+										)}
+									</button>
 								)}
-								<CardActionArea
+
+								<button
+									type="button"
 									onClick={() => handlePlayAlbum(item)}
-									sx={{
-										height: "100%",
-										display: "flex",
-										flexDirection: "column",
-										alignItems: "stretch",
-										justifyContent: "flex-start",
-										"&:hover .play-overlay": {
-											opacity: 1,
-										},
-									}}
+									className="flex h-full cursor-pointer flex-col text-left"
 								>
-									<Box
-										sx={{
-											position: "relative",
-											width: "100%",
-											aspectRatio: "1 / 1",
-											bgcolor: "action.hover",
-											display: "flex",
-											alignItems: "center",
-											justifyContent: "center",
-											overflow: "hidden",
-										}}
-									>
+									<div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-black/5 dark:bg-white/5">
 										{artworkUrl ? (
 											<Image
 												src={artworkUrl}
 												alt={item.attributes?.name ?? "アルバムアートワーク"}
 												fill
 												sizes="(max-width: 600px) 50vw, (max-width: 900px) 33vw, 20vw"
-												style={{ objectFit: "cover" }}
+												className="object-cover transition-transform duration-300 group-hover:scale-105"
 											/>
 										) : (
-											<AlbumIcon
-												sx={{ fontSize: 56, color: "text.disabled" }}
-											/>
+											<Disc3 className="size-14 text-neutral-400" />
 										)}
 
-										<Box
-											className="play-overlay"
-											sx={{
-												position: "absolute",
-												inset: 0,
-												bgcolor: "rgba(0, 0, 0, 0.35)",
-												display: "flex",
-												alignItems: "center",
-												justifyContent: "center",
-												opacity: isSelected ? 1 : 0,
-												transition: "opacity 0.2s ease",
-											}}
+										<div
+											className={`absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px] transition-opacity duration-200 ${
+												isSelected
+													? "opacity-100"
+													: "opacity-0 group-hover:opacity-100"
+											}`}
 										>
-											<Box
-												sx={{
-													width: 48,
-													height: 48,
-													borderRadius: "50%",
-													bgcolor: "rgba(250, 36, 60, 0.9)",
-													color: "#FFFFFF",
-													display: "flex",
-													alignItems: "center",
-													justifyContent: "center",
-													boxShadow: 2,
-												}}
-											>
-												<PlayArrowIcon fontSize="large" />
-											</Box>
-										</Box>
-									</Box>
+											<div className="flex size-12 items-center justify-center rounded-full bg-[#FA243C]/90 text-white shadow-lg">
+												<Play className="ml-0.5 size-6 fill-current" />
+											</div>
+										</div>
+									</div>
 
-									<CardContent sx={{ p: 1.5, flexGrow: 1 }}>
-										<Typography
-											variant="body2"
-											noWrap
+									<div className="flex-1 p-3">
+										<p
 											title={item.attributes?.name}
-											sx={{ fontWeight: 600 }}
+											className="truncate text-sm font-semibold"
 										>
 											{item.attributes?.name ?? "タイトル不明"}
-										</Typography>
-										<Typography
-											variant="caption"
-											color="text.secondary"
-											noWrap
+										</p>
+										<p
 											title={item.attributes?.artistName}
-											sx={{ display: "block", mt: 0.25 }}
+											className="mt-0.5 truncate text-xs text-neutral-500 dark:text-neutral-400"
 										>
 											{item.attributes?.artistName ?? "アーティスト不明"}
-										</Typography>
+										</p>
 										{(releaseYear || item.attributes?.trackCount) && (
-											<Typography
-												variant="caption"
-												color="text.disabled"
-												noWrap
-												sx={{ display: "block", mt: 0.25 }}
-											>
+											<p className="mt-0.5 truncate text-[11px] text-neutral-400 dark:text-neutral-500">
 												{[
 													releaseYear,
 													item.attributes?.trackCount
@@ -714,34 +596,26 @@ export default function AppleMusicLibrary(props: AppleMusicLibraryProps) {
 												]
 													.filter(Boolean)
 													.join(" ・ ")}
-											</Typography>
+											</p>
 										)}
-									</CardContent>
-								</CardActionArea>
-							</Card>
+									</div>
+								</button>
+							</div>
 						);
 					})}
-				</Box>
+				</div>
 			)}
 
-			<Portal>
-				<Snackbar
-					open={feedback.open}
-					autoHideDuration={3000}
-					onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
-					anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-					sx={{ zIndex: 2000 }}
+			{feedback.open && (
+				<div
+					role="status"
+					className={`fixed bottom-20 left-1/2 z-[2000] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-xl backdrop-blur-md ${
+						feedback.severity === "success" ? "bg-primary/90" : "bg-error/90"
+					}`}
 				>
-					<Alert
-						onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
-						severity={feedback.severity}
-						variant="filled"
-						sx={{ width: "100%" }}
-					>
-						{feedback.message}
-					</Alert>
-				</Snackbar>
-			</Portal>
-		</Box>
+					{feedback.message}
+				</div>
+			)}
+		</div>
 	);
 }

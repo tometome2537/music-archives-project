@@ -1,16 +1,37 @@
-import { type LinkProps, Link as MUILink } from "@mui/material";
-import { default as NextLink } from "next/link";
-import type { ReactNode } from "react";
+import NextLink, { type LinkProps as NextLinkProps } from "next/link";
+import type { AnchorHTMLAttributes, ReactNode } from "react";
+
+export type AppLinkProps = Omit<
+	AnchorHTMLAttributes<HTMLAnchorElement>,
+	"href"
+> &
+	Partial<Omit<NextLinkProps, "href">> & {
+		href?: string;
+		children: ReactNode;
+		underline?: "none" | "hover" | "always";
+	};
 
 export default function Link({
 	children,
+	href = "#",
+	className,
+	underline = "hover",
 	...props
-}: {
-	children: ReactNode;
-} & LinkProps) {
+}: AppLinkProps) {
+	const underlineClass =
+		underline === "none"
+			? "no-underline"
+			: underline === "always"
+				? "underline"
+				: "hover:underline";
+
 	return (
-		<MUILink component={NextLink} {...props}>
+		<NextLink
+			href={href}
+			className={`text-primary transition-colors hover:text-primary-light dark:text-emerald-400 dark:hover:text-emerald-300 ${underlineClass} ${className ?? ""}`}
+			{...props}
+		>
 			{children}
-		</MUILink>
+		</NextLink>
 	);
 }

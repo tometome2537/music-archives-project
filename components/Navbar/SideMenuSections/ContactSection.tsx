@@ -1,11 +1,5 @@
-import FeedbackIcon from "@mui/icons-material/Feedback";
-import MailIcon from "@mui/icons-material/Mail";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
+import { Mail, MessageSquareWarning } from "lucide-react";
 
-// フォームテンプレート
 const formTemplate = `
 【誤情報】
 ・対象のYouTubeのリンク
@@ -30,45 +24,33 @@ const formTemplate = `
 
 export function ContactSection() {
 	return (
-		<>
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href="https://forms.gle/osqdRqh1MxWhA51A8"
-					target="_blank"
-				>
-					<ListItemIcon>
-						<MailIcon sx={{ color: "rgb(50, 154, 229)" }} />
-					</ListItemIcon>
-					<ListItemText
-						style={{
-							whiteSpace: "pre-line",
-						}}
-						primary="お問い合わせ"
-					/>
-				</ListItemButton>
-			</ListItem>
+		<div className="space-y-0.5 px-2">
+			<a
+				href="https://forms.gle/osqdRqh1MxWhA51A8"
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<Mail className="size-5 shrink-0 text-[#329ae5]" />
+				<span>お問い合わせ</span>
+			</a>
 
-			<ListItem disablePadding>
-				<ListItemButton
-					component="a"
-					href={`https://docs.google.com/forms/d/e/1FAIpQLScfUbL_mPDFJP921o6bjvGi8Dq0VeyhNDpySpHSF97ECwWr8w/viewform?usp=pp_url&entry.1432192910=${encodeURIComponent(formTemplate)}`}
-					target="_blank"
-				>
-					<ListItemIcon>
-						<FeedbackIcon sx={{ color: "rgb(165, 82, 242)" }} />
-					</ListItemIcon>
-					<ListItemText
-						style={{
-							whiteSpace: "pre-line",
-						}}
-						primary="フィードバック"
-						secondary={
+			<a
+				href={`https://docs.google.com/forms/d/e/1FAIpQLScfUbL_mPDFJP921o6bjvGi8Dq0VeyhNDpySpHSF97ECwWr8w/viewform?usp=pp_url&entry.1432192910=${encodeURIComponent(formTemplate)}`}
+				target="_blank"
+				rel="noreferrer"
+				className="flex items-start gap-3 rounded-2xl px-3 py-2.5 text-sm transition hover:bg-black/5 dark:hover:bg-white/10"
+			>
+				<MessageSquareWarning className="mt-0.5 size-5 shrink-0 text-[#a552f2]" />
+				<div>
+					<div className="font-medium">フィードバック</div>
+					<div className="mt-0.5 whitespace-pre-line text-xs text-neutral-500 dark:text-neutral-400">
+						{
 							"バグ報告・誤情報の報告もこちらからお願いします。\n削除依頼もこちらからお願いします。"
 						}
-					/>
-				</ListItemButton>
-			</ListItem>
-		</>
+					</div>
+				</div>
+			</a>
+		</div>
 	);
 }

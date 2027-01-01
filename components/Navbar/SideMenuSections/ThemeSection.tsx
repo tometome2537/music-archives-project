@@ -1,7 +1,5 @@
-import { DarkModeOutlined, LightModeOutlined } from "@mui/icons-material";
-import DevicesIcon from "@mui/icons-material/Devices";
-import { Box, FormControl, InputLabel, MenuItem, Select } from "@mui/material";
-import ListItem from "@mui/material/ListItem";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { GlassTabs } from "@/components/liquid-glass";
 
 interface ThemeSectionProps {
 	selectedMode: "light" | "dark" | "device";
@@ -13,60 +11,34 @@ export function ThemeSection({
 	setColorMode,
 }: ThemeSectionProps) {
 	return (
-		<ListItem>
-			<FormControl sx={{ width: 200 }}>
-				<InputLabel id="theme-select-label">サイトテーマ</InputLabel>
-				<Select
-					labelId="theme-select-label"
-					value={selectedMode}
-					label="サイトテーマ"
-					onChange={(mode) => {
-						const value = mode.target.value as "light" | "dark" | "device";
-
-						if (value) {
-							setColorMode(value);
-						}
-					}}
-				>
-					<MenuItem value={"light"}>
-						<Box
-							sx={{
-								display: "flex",
-								alignItems: "center",
-								gap: 1,
-							}}
-						>
-							ライト
-							<LightModeOutlined />
-						</Box>
-					</MenuItem>
-					<MenuItem value={"dark"}>
-						<Box
-							sx={{
-								display: "flex",
-								alignItems: "center",
-								gap: 1,
-							}}
-						>
-							ダーク
-							<DarkModeOutlined />
-						</Box>
-					</MenuItem>
-
-					<MenuItem value={"device"}>
-						<Box
-							sx={{
-								display: "flex",
-								alignItems: "center",
-								gap: 1,
-							}}
-						>
-							デバイス
-							<DevicesIcon />
-						</Box>
-					</MenuItem>
-				</Select>
-			</FormControl>
-		</ListItem>
+		<div className="space-y-2">
+			<div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+				サイトテーマ
+			</div>
+			<GlassTabs
+				aria-label="サイトテーマ"
+				size="sm"
+				value={selectedMode}
+				onValueChange={(value) => setColorMode(value)}
+				options={[
+					{
+						value: "light",
+						label: "ライト",
+						icon: <Sun className="size-3.5" />,
+					},
+					{
+						value: "dark",
+						label: "ダーク",
+						icon: <Moon className="size-3.5" />,
+					},
+					{
+						value: "device",
+						label: "端末",
+						icon: <Monitor className="size-3.5" />,
+					},
+				]}
+				className="w-full justify-between"
+			/>
+		</div>
 	);
 }

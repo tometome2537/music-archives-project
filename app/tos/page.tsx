@@ -1,10 +1,9 @@
 "use client";
 
-import { Box } from "@mui/material";
+import { GlassCard } from "@/components/liquid-glass";
 import Navbar from "@/components/Navbar/Navbar";
 
 export default function Home() {
-	// 利用規約の内容を文字列として格納する
 	const termsOfService: string = `
 第1条（目的）
 本規約は、[ぷらそにかアーカイブス]（以下「本サイト」）の利用に関する基本的なルールを定め、ユーザーの皆様に快適かつ安全にご利用いただくためのガイドラインを提供することを目的とします。
@@ -45,14 +44,16 @@ export default function Home() {
 	return (
 		<>
 			<Navbar />
-			<Box style={{ padding: "40px" }}>
-				<h1 style={{ fontSize: "2.5rem", marginBottom: "20px" }}>
-					利用規約(Terms Of Service)
-				</h1>
-				<pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
-					{termsOfService}
-				</pre>
-			</Box>
+			<main className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
+				<GlassCard className="p-6 sm:p-10">
+					<h1 className="mb-6 text-2xl font-bold sm:text-3xl">
+						利用規約(Terms Of Service)
+					</h1>
+					<pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-neutral-800 dark:text-neutral-200 sm:text-base">
+						{termsOfService.trim()}
+					</pre>
+				</GlassCard>
+			</main>
 		</>
 	);
 }

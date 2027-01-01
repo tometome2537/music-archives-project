@@ -1,860 +1,389 @@
-import CloseIcon from "@mui/icons-material/Close";
-import { Autocomplete, Box, Chip, Stack, TextField } from "@mui/material";
-import Avatar from "@mui/material/Avatar";
-import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import { useTheme } from "@mui/material/styles";
-import { darken, lighten, styled } from "@mui/system";
-// import { DatePicker } from "@mui/x-date-pickers";
-// import dayjs from "dayjs";
-import type { SyntheticEvent } from "react";
-import * as React from "react";
-import { type Dispatch, type SetStateAction, useState } from "react";
+"use client";
+
+import { Search, X } from "lucide-react";
+import type * as React from "react";
+import {
+	type Dispatch,
+	type SetStateAction,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 const { toHiragana } = require("@koozaki/romaji-conv");
 
 export interface SearchSuggestion {
-	// 入力された値はsortの数値が大きい順に並び替えられる。
-	// 数値が指定されていない場合は一番後ろになる。
 	sort?: number;
-	// ラベル(表示に使用)
 	label: string;
-	// 値
 	value: string;
-	// 入力途中の文字列に反応させる文字列
 	filterMatchText?: string;
-	// アイコン画像URL
 	imgSrc?: string;
-	// アイコン(MUIのアイコンを想定)
-	// icon?: React.ReactElement<any>;
 	icon?: React.ReactElement;
-	// カテゴリーのID
 	categoryId: string;
-	// カテゴリーのラベル(表示に使用)
 	categoryLabel: string;
-	// 検索候補表示時のカテゴリーの並び順(大きい順)
 	categorySort?: number;
-	// 入力された文字列が何文字以上の時に、検索候補として表示するか。(デフォルトは0)
 	queryMinLengthForSuggestions?: number;
 }
 
 export interface InputValue extends SearchSuggestion {
 	sort: number;
-	// 値が作成された時刻を定義。
 	createdAt: Date;
 }
 
-// 追加の検索候補のカテゴリー
 export type AdditionalSearchSuggestions = {
-	// 並び替え
 	sort?: number;
-	// カテゴリーのID
 	categoryId: string;
-	// カテゴリーのラベル(表示に使用)
 	categoryLabel: string;
 };
-// 各カテゴリーの入力値の上限個数を定義。
+
 export type LimitInputValueCategoryCount = {
-	// 制限個数
 	limit: number;
-	// カテゴリーのID
 	categoryId: string;
 };
 
 type SearchBarProps = {
 	textFieldLabel?: string;
 	textFieldPlaceholder?: string;
-
-	// 有効化されているカテゴリーIDのリスト
 	availableCategoryIds?: string[];
-	// テキストに付与するカテゴリー
 	textSuggestionCategory?: AdditionalSearchSuggestions[];
-	// 日付の入力を許可するカテゴリー
 	dateSuggestionCategory?: AdditionalSearchSuggestions[];
-
 	inputValues: InputValue[];
 	setInputValues: (values: InputValue[]) => void;
-
-	// タグにアイコンを表示するかどうか
 	showTagIcon?: boolean;
-	// 表示するタグの個数
 	showTagCount?: number;
-
-	// 検索候補
 	searchSuggestions?: SearchSuggestion[];
-	// 外せない入力値を定義
 	fixedOptionValues?: string[];
-	// 入力された値が変更された時に実行したい処理を追加できる。
 	onChange?: () => void;
-	// 入力途中かどうか
 	setInProgressInput?: Dispatch<SetStateAction<boolean>>;
 };
 
 export default function SearchBar(props: SearchBarProps) {
-	// 参考
-	// https://mui.com/material-ui/react-autocomplete/
+	const [query, setQuery] = useState("");
+	const [isFocused, setIsFocused] = useState(false);
+	const containerRef = useRef<HTMLDivElement>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 
-	// テーマ設定を取得
-	const theme = useTheme();
-
-	// 検索候補(SearchSuggestions)を加工してAutocompleteに渡す。
-	const options: SearchSuggestion[] = props.searchSuggestions
-		? props.searchSuggestions
-				// categoryLabelの名前で並び替える
-				//   .sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel))
-				.sort((a, b) => {
-					const bb = b.categorySort ? b.categorySort : 0;
-					const aa = a.categorySort ? a.categorySort : 0;
-					return bb - aa;
-				})
-		: [];
-
-	// バリデーション用のダミーデータ
-	const validation = {
-		error: false, // エラーの状態を管理
-		message: "", // エラーメッセージを管理
-	};
-
-	//  日付ダイアログ(モーダルを開くかどうか)を
-	const [openDatePicker, setOpenDatePicker] = useState(false);
-	// 日付ダイアログの値
-	const [dialogDatePickerValue, setDialogDatePickerValue] =
-		React.useState<InputValue>({
-			sort: 0,
-			createdAt: new Date(),
-			label: "",
-			value: "",
-			categoryId: "",
-			categoryLabel: "",
+	const sortedOptions = useMemo(() => {
+		if (!props.searchSuggestions) return [];
+		return [...props.searchSuggestions].sort((a, b) => {
+			const bb = b.categorySort ?? 0;
+			const aa = a.categorySort ?? 0;
+			return bb - aa;
 		});
-	// 日付ダイアログを閉じる
-	const handleDialogDateClose = () => {
-		setDialogDatePickerValue({
-			sort: 0,
-			createdAt: new Date(),
-			label: "",
-			value: "",
-			categoryId: "",
-			categoryLabel: "",
-		});
-		setOpenDatePicker(false);
-	};
-	// 日付ダイアログで送信が押された場合
-	const handleDialogDateSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		props.setInputValues(
-			props.inputValues.concat([
-				{
-					label: formatDate(dialogDatePickerValue.value),
-					value: dialogDatePickerValue.value,
-					sort: dialogDatePickerValue.sort,
-					createdAt: new Date(),
-					categoryId: dialogDatePickerValue.categoryId,
-					categoryLabel: dialogDatePickerValue.categoryLabel,
-				},
-			]),
-		);
-		handleDialogDateClose();
-		handleOnChange(event, props.inputValues);
-	};
+	}, [props.searchSuggestions]);
 
-	// 検索候補のフィルタリング関数
-	function filter(
-		options: SearchSuggestion[], // フィルタリング対象のオプションリスト
-		params: { inputValue: string }, // フィルタリングに使用するパラメータ（入力値）
-	): SearchSuggestion[] {
-		// ① 入力された値を小文字に変換して比較しやすくする
-		const inputValueLowerCase = params.inputValue.toLowerCase();
+	const selectedValues = useMemo(
+		() => new Set(props.inputValues.map((v) => v.value)),
+		[props.inputValues],
+	);
 
-		// ② 入力された値がローマ字の場合はひらがなに変換する。(アルファベットは削除)
+	const filteredOptions = useMemo(() => {
+		const inputValueLowerCase = query.toLowerCase();
 		const hiragana = toHiragana(inputValueLowerCase).replace(/[a-zA-Z]/g, "");
 
-		// optionsリストをフィルタリングし、inputValueがオプションのラベルに含まれるものを返す
-		return options.filter((option) => {
-			// 入力途中の文字数に応じてフィルタリングを行う。
+		const filtered = sortedOptions.filter((option) => {
+			if (selectedValues.has(option.value)) return false;
+
 			if (option.queryMinLengthForSuggestions) {
 				if (inputValueLowerCase.length < option.queryMinLengthForSuggestions) {
 					return false;
 				}
 			}
 
-			// ① inputValueLowerCaseでフィルタリング
-			// ①-1 filterMatchTextnの検証
-			const i1 = option.filterMatchText
-				?.toLowerCase()
-				.includes(inputValueLowerCase);
-			if (i1) {
-				return i1;
-			}
-			// ①-2 labelの検証
-			const i2 = String(option.label)
-				.toLowerCase()
-				.includes(inputValueLowerCase);
-			if (i2) {
-				return i2;
-			}
+			if (inputValueLowerCase === "") return true;
 
-			// ② hiraganaでフィルタリング
-
-			// ②-1 filterMatchTextnの検証
-			const h1 = option.filterMatchText?.toLowerCase().includes(hiragana);
-			if (h1) {
-				return h1;
+			if (option.filterMatchText?.toLowerCase().includes(inputValueLowerCase)) {
+				return true;
 			}
-			// ②-2 labelの検証
-			const h2 = String(option.label).toLowerCase().includes(hiragana);
-			if (h2) {
-				return h2;
+			if (String(option.label).toLowerCase().includes(inputValueLowerCase)) {
+				return true;
 			}
-
+			if (
+				hiragana &&
+				option.filterMatchText?.toLowerCase().includes(hiragana)
+			) {
+				return true;
+			}
+			if (hiragana && String(option.label).toLowerCase().includes(hiragana)) {
+				return true;
+			}
 			return false;
 		});
-	}
 
-	// 入力値変更時に呼び出される関数
-	const handleOnChange = (
-		_event: SyntheticEvent<Element, Event>,
-		newValues: (SearchSuggestion | string)[],
-	): void => {
-		const result: InputValue[] = [];
-		for (const value of newValues) {
-			// optionから選択されず直接入力されたのはstring型として出力されるため、
-			// 必要に応じて型変換をする必要がある。
-			if (typeof value === "string") {
-				const item: InputValue = {
-					sort: 0,
-					createdAt: new Date(),
-					label: value,
-					value: value,
-					categoryId: "",
-					categoryLabel: "",
-				};
-				result.push(item);
-			} else if (value.categoryId === "_DatePickerDialog") {
-				setDialogDatePickerValue({
-					sort: value.sort ? value.sort : -999999,
-					createdAt: new Date(),
-					label: value.label,
-					value: value.value,
-					categoryId: "",
-					categoryLabel: "",
+		if (
+			props.textSuggestionCategory &&
+			props.textSuggestionCategory.length !== 0 &&
+			query !== ""
+		) {
+			for (const i of props.textSuggestionCategory) {
+				filtered.push({
+					label: query,
+					value: query,
+					categoryId: i.categoryId,
+					categoryLabel: i.categoryLabel,
 				});
-				// 日付ダイアログを開く
-				setOpenDatePicker(true);
-			} else {
-				const item = {
-					sort: value.sort ? value.sort : -999999,
-					createdAt: new Date(),
-					...value,
-				};
-				result.push(item);
 			}
 		}
-		// 並び替え
-		// 入力値をstateに保存
-		props.setInputValues(result.sort((a, b) => b.sort - a.sort));
-		if (props.onChange) {
-			props.onChange();
+
+		return filtered;
+	}, [sortedOptions, selectedValues, query, props.textSuggestionCategory]);
+
+	const groupedOptions = useMemo(() => {
+		const map = new Map<string, SearchSuggestion[]>();
+		for (const opt of filteredOptions) {
+			const group = opt.categoryLabel || "その他";
+			const list = map.get(group);
+			if (list) {
+				list.push(opt);
+			} else {
+				map.set(group, [opt]);
+			}
 		}
-	};
-	// 全角の数値を半角に変更 文字列はそのまま 全角スペースを半角スペースに
-	const convertStringToDate = (str: string): Date => {
-		// 全角数字のUnicode範囲
-		const fullWidthNumbers = /[０-９]/g;
+		return Array.from(map.entries());
+	}, [filteredOptions]);
 
-		// 全角数字を半角に変換し、スペースを削除
-		const dateString = str
-			.replace(fullWidthNumbers, (char) => {
-				// 全角数字を半角に変換するため、0xFEE0を引く
-				return String.fromCharCode(char.charCodeAt(0) - 0xfee0);
-			})
-			.replace(/　/g, " ")
-			.trim();
+	const commitValues = (next: InputValue[]) => {
+		props.setInputValues([...next].sort((a, b) => b.sort - a.sort));
+		props.onChange?.();
+	};
 
-		return new Date(dateString);
-	};
-	// 日付を人が読みやすい形にフォーマット
-	const formatDate = (value: string | Date) => {
-		const date = new Date(value);
-		const year = date.getFullYear(); // 年を取得
-		const month = date.getMonth() + 1; // 月を取得（0から始まるため +1）
-		const day = date.getDate(); // 日を取得
-		const hours = date.getHours(); // 時を取得
-		const minutes = date.getMinutes(); // 分を取得
-		const seconds = date.getSeconds();
+	const addOption = (option: SearchSuggestion | string) => {
+		const item: InputValue =
+			typeof option === "string"
+				? {
+						sort: 0,
+						createdAt: new Date(),
+						label: option,
+						value: option,
+						categoryId: "",
+						categoryLabel: "",
+					}
+				: {
+						...option,
+						sort: option.sort ?? -999999,
+						createdAt: new Date(),
+					};
 
-		// フォーマットして表示
-		return `${year}年${month}月${day}日 ${hours}時${minutes}分${seconds}秒`;
+		commitValues([...props.inputValues, item]);
+		setQuery("");
+		inputRef.current?.focus();
 	};
-	// 検索候補のHTML
-	const GroupHeader = styled(Box)(({ theme }) => ({
-		position: "sticky",
-		zIndex: "1", // 強制的に上にする。
-		top: "-8px",
-		padding: "4px 10px",
-		color: theme.palette.primary.main,
-		backgroundColor: lighten(theme.palette.primary.light, 0.85),
-		...theme.applyStyles("dark", {
-			backgroundColor: darken(theme.palette.primary.main, 0.8),
-		}),
-	}));
-	// 検索候補のアイテムのHTML
-	const GroupItems = styled("ul")({
-		// zIndex: "0",
-		display: "flex",
-		flexWrap: "wrap", //要素を折り返す
-		gap: "3px", // 要素間のスペース
-		padding: 0,
-		backgroundColor: theme.palette.background.paper,
-	});
-	// 検索候補からデータを取得(ラベルとカテゴリラベルを利用。)
-	const getSearchSuggestionFromLabel = (
-		label: string,
-		categoryLabel: string,
-	) => {
-		const r = props.searchSuggestions?.find(
-			(item) => item.label === label && item.categoryLabel === categoryLabel,
-		);
-		if (r) {
-			return r;
-		}
-		return undefined;
+
+	const removeOption = (index: number) => {
+		const target = props.inputValues[index];
+		if (!target) return;
+		if (props.fixedOptionValues?.includes(target.value)) return;
+		commitValues(props.inputValues.filter((_, i) => i !== index));
 	};
+
+	const visibleTags =
+		!isFocused &&
+		props.showTagCount !== undefined &&
+		props.inputValues.length > props.showTagCount
+			? props.inputValues.slice(0, props.showTagCount)
+			: props.inputValues;
+	const hiddenTagCount = props.inputValues.length - visibleTags.length;
+
+	useEffect(() => {
+		if (!isFocused) return;
+		const handleClickOutside = (event: MouseEvent) => {
+			if (
+				containerRef.current &&
+				!containerRef.current.contains(event.target as Node)
+			) {
+				setIsFocused(false);
+				props.setInProgressInput?.(false);
+			}
+		};
+		document.addEventListener("mousedown", handleClickOutside);
+		return () => document.removeEventListener("mousedown", handleClickOutside);
+	}, [isFocused, props.setInProgressInput]);
 
 	return (
-		<React.Fragment>
-			<Autocomplete
-				multiple
-				// 任意の値を入力可能。(入力された値はstring型になる。)
-				freeSolo
-				// 選択済みのオプションをドロップダウンから非表示
-				filterSelectedOptions
-				// ドロップダウンメニューの項目(検索候補)
-				options={options}
-				// ドロップダウンメニューの項目をグループ化(事前に並び替えをしておく必要がある。)
-				groupBy={(option) => option.categoryLabel}
-				// groupByでグループ化した際に表示するoptionのラベル。
-				getOptionLabel={(option) =>
-					typeof option === "string" ? "？？？" : option.label
-				}
-				isOptionEqualToValue={(option, v) =>
-					typeof v !== "string" && option.value === v.value
-				}
-				value={props.inputValues}
-				onChange={handleOnChange}
-				// 入力途中の文字列を取得
-				// onInputChange={(event, newInputValue: string) => {
-				// ↓ 消さないで。
-				// 日付を入力するよう設定されている場合。
-				// if (
-				//     props.dateSuggestionCategory &&
-				//     props.dateSuggestionCategory.length !== 0
-				// ) {
-				// const date: Date = convertStringToDate(newInputValue);
-				// if (!Number.isNaN(date.getTime())) {
-				//     const year = date.getFullYear(); // 年を取得
-				//     const month = date.getMonth() + 1; // 月を取得（0から始まるため +1）
-				//     const day = date.getDate(); // 日を取得
-				//     const hours = date.getHours(); // 時を取得
-				//     const minutes = date.getMinutes(); // 分を取得
-				//     // フォーマットして表示
-				//     const formattedDate = `${year}年${month}月${day}日 ${hours}時${minutes}分`;
-				//     for (const i of props.dateSuggestionCategory) {
-				//         // 検索候補に追加
-				//         options.unshift({
-				//             sort: 999999999999,
-				//             label: formattedDate,
-				//             value: formattedDate,
-				//             categoryId: i.categoryId,
-				//             categoryLabel: i.categoryLabel, //`${i.categoryLabel}を入力するにはここをタップ`,
-				//         });
-				//     }
-				// }
-				// }
-				// }}
-				// 検索候補のフィルタリングをする。
-				filterOptions={(options, params) => {
-					const filtered: SearchSuggestion[] = filter(options, params);
+		<div ref={containerRef} className="relative w-full">
+			<div
+				className={`glass-subtle flex min-h-11 w-full flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1.5 transition-all ${
+					isFocused
+						? "ring-2 ring-primary/50 dark:ring-emerald-400/50"
+						: "hover:border-primary/40"
+				}`}
+			>
+				<Search className="size-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
 
-					// 追加カテゴリーのテキストを入力しようとしている場合に日付を入力する選択肢を検索候補に表示
-					if (
-						props.textSuggestionCategory &&
-						props.textSuggestionCategory.length !== 0 &&
-						params.inputValue !== ""
-					) {
-						// 候補から直接確定する場合
-						for (const i of props.textSuggestionCategory) {
-							filtered.push({
-								label: params.inputValue, //`Add "${formattedDate}"`,
-								value: params.inputValue,
-								categoryId: i.categoryId,
-								categoryLabel: i.categoryLabel, //`${i.categoryLabel}を入力するにはここをタップ`,
-							});
-						}
-					}
+				{visibleTags.map((option, index) => {
+					const isFixed =
+						props.fixedOptionValues?.includes(option.value) ?? false;
+					const isUnavailable =
+						props.availableCategoryIds &&
+						!props.availableCategoryIds.includes(option.categoryId);
 
-					// 日付を入力しようとしている場合に日付を入力する選択肢を検索候補に表示
-					if (
-						props.dateSuggestionCategory &&
-						props.dateSuggestionCategory.length !== 0 &&
-						params.inputValue !== ""
-					) {
-						const date = convertStringToDate(params.inputValue);
-						console.log(`変換後の日付${date.toString()}`);
-						if (!Number.isNaN(date.getTime())) {
-							// フォーマットして表示
-							const formattedDate = formatDate(date);
+					return (
+						<span
+							key={`${option.value}-${option.categoryId}-${index}`}
+							className={`relative inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium backdrop-blur-sm ${
+								isFixed
+									? "border-primary/30 bg-primary/10 text-neutral-700 opacity-75 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-neutral-200"
+									: "border-primary/45 bg-primary/15 text-neutral-900 dark:border-emerald-400/45 dark:bg-emerald-500/20 dark:text-white"
+							}`}
+						>
+							{props.showTagIcon !== false &&
+								(option.imgSrc ? (
+									<img
+										src={option.imgSrc}
+										alt={option.label}
+										className="size-5 shrink-0 rounded-full object-cover"
+									/>
+								) : option.icon ? (
+									<span className="flex shrink-0 items-center">
+										{option.icon}
+									</span>
+								) : (
+									<span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold">
+										{option.label[0]}
+									</span>
+								))}
 
-							// 日付ダイアログを開く場合
-							filtered.unshift({
-								label: "日付を簡単に入力する場合ここをタップ", //`Add "${formattedDate}"`,
-								value: formattedDate,
-								categoryId: "_DatePickerDialog",
-								categoryLabel: "日付", //`${i.categoryLabel}を入力するにはここをタップ`,
-							});
-							// 候補から直接確定する場合
-							for (const i of props.dateSuggestionCategory) {
-								filtered.unshift({
-									label: formattedDate, //`Add "${formattedDate}"`,
-									value: date.toString(),
-									categoryId: i.categoryId,
-									categoryLabel: i.categoryLabel, //`${i.categoryLabel}を入力するにはここをタップ`,
-								});
-							}
-							// 日付の入力形式をお知らせ
-							filtered.unshift({
-								label: "YYYY/MM/DD hh:mm:ss",
-								value: date.toString(),
-								categoryId: "_DatePickerDialog",
-								categoryLabel: "日付の入力形式のお知らせ",
-							});
-						}
-					}
+							<span className="min-w-0 leading-tight">
+								<span className="block max-w-[16ch] truncate font-semibold">
+									{option.label}
+								</span>
+								{option.categoryLabel && (
+									<span className="block max-w-[16ch] truncate text-[10px] text-neutral-500 dark:text-neutral-300">
+										{option.categoryLabel}
+									</span>
+								)}
+							</span>
 
-					return filtered;
-				}}
-				// タグの表示に個数制限をかける。
-				limitTags={props.showTagCount}
-				// テキスト入力フィールドを定義
-				renderInput={(params) => (
-					<TextField
-						{...params}
-						fullWidth // 横幅いっぱいまで広げる
-						// variant="standard"
-						variant="filled"
-						label={
-							props.textFieldLabel === undefined
-								? "検索ワードを入力"
-								: props.textFieldLabel
-						}
-						placeholder={
-							props.textFieldPlaceholder === undefined
-								? "キーワードを選択か、入力後に「Enter」でタグが表示。"
-								: props.textFieldPlaceholder
-						}
-						error={validation.error} // エラー時の見た目変更
-						helperText={validation.message} // エラーメッセージ
-						onFocus={() => {
-							// 入力中true
-							if (props.setInProgressInput) {
-								props.setInProgressInput(true);
-							}
-						}}
-						onBlur={() => {
-							// 入力中false
-							if (props.setInProgressInput) {
-								props.setInProgressInput(false);
-							}
-						}}
-					/>
-				)}
-				// 検索候補の表示デザイン
-				renderGroup={(params) => (
-					<li key={params.key}>
-						<GroupHeader>{params.group}</GroupHeader>
-						{/* params.childrenはReact.ReactNode(文字列、数値、React要素、配列、null、undefined 等の)webで表示できるすべての型。 */}
-						{/* <GroupItems>{params.children}</GroupItems> */}
-						<GroupItems>
-							{React.Children.map(
-								// 検索候補の各項目を繰り返す。
-								params.children,
-								(child) => (
-									<Box
-										key={child?.toString()}
-										sx={{
-											// タグの横幅を定義
-											width: props.showTagCount ? "100%" : "32%",
-										}}
-									>
-										{/* 各要素にユニークなkeyを設定 */}
-										{
-											React.isValidElement(child) &&
-											child.props &&
-											typeof child.props === "object" &&
-											"children" in child.props ? (
-												<>
-													{/*  各項目の要素をReact.cloneElementでクローンを作成する。 */}
-													{React.cloneElement(<Chip />, {
-														// コメント消さないで by とめとめ
-														// 既存のchildのpropsをスプレッド演算子で展開
-														...child.props,
-														variant: "outlined",
-														sx: {
-															// 既存のスタイルを維持
-															// ...child.props.style,
-															// height: "110%",
-															marginBottom: "3px",
-															// "& .MuiChip-label": {},
-														},
-														// getSearchSuggestionFromLabelの結果を一度取得して再利用
-														...(() => {
-															const suggestion = props.showTagIcon
-																? getSearchSuggestionFromLabel(
-																		String(child.props.children),
-																		params.group,
-																	)
-																: undefined;
-
-															return {
-																icon: suggestion?.imgSrc
-																	? undefined
-																	: suggestion?.icon,
-																avatar: suggestion?.imgSrc ? (
-																	<Avatar
-																		alt={String(child.props.children)}
-																		src={suggestion.imgSrc}
-																	/>
-																) : suggestion?.icon ? undefined : (
-																	<Avatar>
-																		{child.props.children
-																			? String(child.props.children)[0]
-																			: ""}
-																	</Avatar>
-																),
-															};
-														})(),
-														label: child.props.children,
-														color: "secondary",
-
-														// ↓ onClick()がChipを一意に特定するために必要。
-														// id: `:r${index}:-option-${index}`,
-														// "data-option-index":
-														//     child.props[
-														//         "data-option-index"
-														//     ],
-
-														onClick: (e: React.MouseEvent) => {
-															// 親要素のonClickを発火させたくない場合に追記
-															// e.stopPropagation();
-
-															// 既存のonClickを呼び出す
-															const childProps = child.props as {
-																onClick?: (e: React.MouseEvent) => void;
-															};
-															if (childProps.onClick) {
-																childProps.onClick(e);
-															}
-														},
-													})}
-
-													{/* {(() => {
-                                                        const suggestion =
-                                                            getSearchSuggestionFromLabel(
-                                                                child.props
-                                                                    .children,
-                                                                params.group,
-                                                            );
-
-                                                        return (
-                                                            <div
-                                                                style={{
-                                                                    display:
-                                                                        "flex",
-                                                                    marginBottom:
-                                                                        "3px",
-                                                                }}
-                                                                data-option-index={
-                                                                    child.props[
-                                                                        "data-option-index"
-                                                                    ]
-                                                                }
-                                                                // クリックイベント
-                                                                onClick={(
-                                                                    e: React.MouseEvent,
-                                                                ) => {
-                                                                    child.props.onClick(
-                                                                        e,
-                                                                    );
-                                                                }}
-                                                                // キーボードイベント
-                                                                onKeyDown={(
-                                                                    e: React.KeyboardEvent,
-                                                                ) => {
-                                                                    child.props.onClick(
-                                                                        e,
-                                                                    );
-                                                                }}
-                                                            >
-                                                                {(() => {
-                                                                    if (
-                                                                        suggestion?.imgSrc
-                                                                    ) {
-                                                                        return (
-                                                                            <Avatar
-                                                                                alt={
-                                                                                    child
-                                                                                        .props
-                                                                                        .children
-                                                                                }
-                                                                                src={
-                                                                                    suggestion?.imgSrc
-                                                                                }
-                                                                            />
-                                                                        );
-                                                                    }
-                                                                    if (
-                                                                        suggestion?.icon
-                                                                    ) {
-                                                                        return suggestion?.icon;
-                                                                    }
-                                                                    return (
-                                                                        <Avatar>
-                                                                            {child
-                                                                                .props
-                                                                                .children
-                                                                                ? child
-                                                                                      .props
-                                                                                      .children[0]
-                                                                                : ""}
-                                                                        </Avatar>
-                                                                    );
-                                                                })()}
-                                                                {
-                                                                    child.props
-                                                                        .children
-                                                                }
-                                                            </div>
-                                                        );
-                                                    })()} */}
-												</>
-											) : (
-												child
-											) // 子要素がReactエレメントでない場合はそのまま表示
-										}
-									</Box>
-								),
-							)}
-						</GroupItems>
-					</li>
-				)}
-				// 入力された値をタグ🏷️の見た目で表示する
-				renderValue={(value, getItemProps) =>
-					value.map((option, index) => {
-						const itemProps = getItemProps({ index });
-						const { key, onDelete, ...restProps } = itemProps;
-
-						// freeSolo対策（重要）
-						if (typeof option === "string") {
-							return <Chip key={key} label={option} {...restProps} />;
-						}
-
-						const isFixed =
-							props.fixedOptionValues?.includes(option.value) ?? false;
-
-						return (
-							<Box
-								key={`${option.value}-${option.categoryId}`}
-								sx={{ position: "relative" }}
-							>
-								<Chip
-									key={key}
-									variant="outlined"
-									sx={{
-										height: "auto",
-										"& .MuiChip-label": {
-											display: "flex",
-											alignItems: "center",
-											maxWidth: "100%",
-											height: "3em",
-											lineHeight: "1.5",
-											whiteSpace: "nowrap",
-											overflow: "hidden",
-											textOverflow: "ellipsis",
-										},
+							{!isFixed && (
+								<button
+									type="button"
+									aria-label={`${option.label}を削除`}
+									onClick={(e) => {
+										e.stopPropagation();
+										removeOption(index);
 									}}
-									icon={props.showTagIcon === false ? undefined : option.icon}
-									avatar={
-										props.showTagIcon === false ? undefined : option.imgSrc ? (
-											<Avatar alt={option.label} src={option.imgSrc} />
-										) : option.icon ? undefined : (
-											<Avatar>{option.label[0]}</Avatar>
-										)
-									}
-									label={
-										<>
-											{option.label}
-											{option.categoryLabel && (
-												<>
-													<br />
-													{option.categoryLabel}
-												</>
-											)}
-										</>
-									}
-									color="success"
-									{...restProps}
-									disabled={isFixed ? true : undefined}
-									onDelete={isFixed ? undefined : onDelete}
-								/>
-
-								{props.availableCategoryIds &&
-									!props.availableCategoryIds.includes(option.categoryId) && (
-										<CloseIcon
-											sx={{
-												position: "absolute",
-												top: "10%",
-												left: "40%",
-												color: theme.palette.warning.main,
-												fontSize: "2.5rem",
-											}}
-										/>
-									)}
-							</Box>
-						);
-					})
-				}
-			/>
-			<Dialog open={openDatePicker} onClose={handleDialogDateClose}>
-				<form onSubmit={handleDialogDateSubmit}>
-					<DialogTitle>日付を入力</DialogTitle>
-					<DialogContent>
-						<DialogContentText>↓ どちらかを選択</DialogContentText>
-						{props.dateSuggestionCategory &&
-							props.dateSuggestionCategory.length !== 0 &&
-							props.dateSuggestionCategory.map((item) => (
-								<Button
-									key={item.categoryId}
-									variant="outlined"
-									onClick={() => {
-										// 引数を省略してアロー関数を使用
-										setDialogDatePickerValue({
-											label: formatDate(dialogDatePickerValue.value),
-											value: dialogDatePickerValue.value,
-											sort: dialogDatePickerValue.sort,
-											createdAt: new Date(),
-											categoryId: item.categoryId,
-											categoryLabel: item.categoryLabel,
-										});
-									}}
+									className="ml-0.5 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-black/10 dark:hover:bg-white/20"
 								>
-									{item.categoryLabel}
-								</Button> // keyプロパティを追加
-							))}
+									<X className="size-3" />
+								</button>
+							)}
 
-						<Stack>
-							<TextField
-								autoFocus
-								margin="dense"
-								id="label"
-								defaultValue={formatDate(dialogDatePickerValue.value)}
-								onChange={(event) =>
-									setDialogDatePickerValue({
-										...dialogDatePickerValue,
-										label: event.target.value,
-									})
-								}
-								label="Label"
-								type="text"
-								slotProps={{
-									input: {
-										inputProps: {
-											readOnly: true,
-										},
-									},
-								}}
-							/>
-						</Stack>
-						<Stack>
-							<TextField
-								autoFocus
-								margin="dense"
-								id="value"
-								defaultValue={convertStringToDate(dialogDatePickerValue.value)}
-								onChange={(event) =>
-									setDialogDatePickerValue({
-										...dialogDatePickerValue,
-										value: new Date(event.target.value).toString(),
-									})
-								}
-								label="value"
-								type="datetime-local"
-							/>
-						</Stack>
-						<Stack direction="row">
-							<TextField
-								autoFocus
-								margin="dense"
-								id="categoryId"
-								defaultValue={dialogDatePickerValue.categoryId}
-								onChange={(event) =>
-									setDialogDatePickerValue({
-										...dialogDatePickerValue,
-										categoryId: event.target.value,
-									})
-								}
-								label="categoryId"
-								type="text"
-								slotProps={{
-									input: {
-										inputProps: {
-											readOnly: true,
-										},
-									},
-								}}
-							/>
-							<TextField
-								autoFocus
-								margin="dense"
-								id="categoryLabel"
-								defaultValue={dialogDatePickerValue.categoryLabel}
-								onChange={(event) =>
-									setDialogDatePickerValue({
-										...dialogDatePickerValue,
-										categoryLabel: event.target.value,
-									})
-								}
-								label="categoryLabel"
-								type="text"
-								slotProps={{
-									input: {
-										inputProps: {
-											readOnly: true,
-										},
-									},
-								}}
-							/>
-						</Stack>
-						{/* <DatePicker
-                            label="Select Date"
-                            value={dayjs("2019-01-25")}
-                            onChange={(newValue) =>
-                                setDialogDatePickerValue({
-                                    ...dialogDatePickerValue,
-                                    value: newValue?.toString() ?? "", // 新しい日付の値に更新
-                                })
-                            }
-                        /> */}
-					</DialogContent>
-					<DialogActions>
-						<Button onClick={handleDialogDateClose}>Cancel</Button>
-						<Button type="submit">Add</Button>
-					</DialogActions>
-				</form>
-			</Dialog>
-		</React.Fragment>
+							{isUnavailable && (
+								<X
+									className="pointer-events-none absolute top-1/2 left-1/2 size-7 -translate-x-1/2 -translate-y-1/2 text-warning"
+									aria-label="このタブでは無効なフィルター"
+								/>
+							)}
+						</span>
+					);
+				})}
+
+				{hiddenTagCount > 0 && (
+					<span className="rounded-full bg-black/8 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-white/12 dark:text-neutral-300">
+						+{hiddenTagCount}
+					</span>
+				)}
+
+				<input
+					ref={inputRef}
+					type="text"
+					value={query}
+					aria-label={props.textFieldLabel ?? "検索ワードを入力"}
+					placeholder={
+						props.inputValues.length === 0
+							? (props.textFieldPlaceholder ??
+								"キーワードを選択か、入力後に「Enter」でタグが表示。")
+							: "さらに絞り込む..."
+					}
+					onFocus={() => {
+						setIsFocused(true);
+						props.setInProgressInput?.(true);
+					}}
+					onChange={(e) => setQuery(e.target.value)}
+					onKeyDown={(e) => {
+						if (e.key === "Enter" && query.trim() !== "") {
+							e.preventDefault();
+							addOption(query.trim());
+						} else if (
+							e.key === "Backspace" &&
+							query === "" &&
+							props.inputValues.length > 0
+						) {
+							removeOption(props.inputValues.length - 1);
+						} else if (e.key === "Escape") {
+							setIsFocused(false);
+							props.setInProgressInput?.(false);
+							inputRef.current?.blur();
+						}
+					}}
+					className="min-w-[120px] flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
+				/>
+
+				{(query !== "" || props.inputValues.length > 0) && (
+					<button
+						type="button"
+						aria-label="検索をクリア"
+						onClick={(e) => {
+							e.stopPropagation();
+							setQuery("");
+							const fixedOnly = props.inputValues.filter((v) =>
+								props.fixedOptionValues?.includes(v.value),
+							);
+							commitValues(fixedOnly);
+						}}
+						className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-black/10 hover:text-neutral-700 dark:hover:bg-white/15 dark:hover:text-white"
+					>
+						<X className="size-3.5" />
+					</button>
+				)}
+			</div>
+
+			{isFocused && groupedOptions.length > 0 && (
+				<div
+					role="listbox"
+					className="glass-popover absolute inset-x-0 top-full z-50 mt-2 max-h-[60vh] overflow-y-auto rounded-3xl p-2"
+				>
+					{groupedOptions.map(([group, items]) => (
+						<div key={group} className="mb-2 last:mb-0">
+							<div className="sticky -top-2 z-10 mb-1.5 rounded-xl bg-emerald-50/95 px-3 py-1 text-xs font-bold text-primary backdrop-blur-md dark:bg-emerald-950/95 dark:text-emerald-300">
+								{group}
+							</div>
+							<div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
+								{items.slice(0, 60).map((option) => (
+									<button
+										key={`${option.categoryId}-${option.value}-${option.label}`}
+										type="button"
+										onMouseDown={(e) => {
+											e.preventDefault();
+											addOption(option);
+										}}
+										className="flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/55 px-2.5 py-1.5 text-left text-xs font-medium transition hover:border-primary/50 hover:bg-primary/10 dark:border-white/12 dark:bg-white/8 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/20"
+									>
+										{props.showTagIcon !== false &&
+											(option.imgSrc ? (
+												<img
+													src={option.imgSrc}
+													alt={option.label}
+													className="size-6 shrink-0 rounded-full object-cover"
+												/>
+											) : option.icon ? (
+												<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-black/5 dark:bg-white/10">
+													{option.icon}
+												</span>
+											) : (
+												<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary/25 text-[11px] font-bold">
+													{option.label[0]}
+												</span>
+											))}
+										<span className="truncate">{option.label}</span>
+									</button>
+								))}
+							</div>
+						</div>
+					))}
+				</div>
+			)}
+		</div>
 	);
 }

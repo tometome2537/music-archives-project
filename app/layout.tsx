@@ -1,5 +1,3 @@
-import { CssBaseline } from "@mui/material";
-import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata } from "next";
 import { Geist, Noto_Sans_JP } from "next/font/google";
@@ -88,26 +86,24 @@ export default async function RootLayout({
 	return (
 		<html
 			lang="ja"
-			className={`${geistSans.variable} ${fontNotoSansJP.variable}`}
+			suppressHydrationWarning
+			className={`${geistSans.variable} ${fontNotoSansJP.variable}${
+				initColorMode === "light" ? "" : " dark"
+			}`}
 		>
 			<head>
 				{process.env.NEXT_PUBLIC_STAGE !== "dev" && (
 					<GoogleAnalytics gaId="G-EGPYKGH18H" />
 				)}
 			</head>
-			<body>
-				<AppRouterCacheProvider options={{ key: "mui", prepend: true }}>
-					<ThemeRegistry initColorMode={initColorMode}>
-						<AppleMusicProvider>
-							<ApiDataProvider>
-								<BrowserInfoProvider>
-									<CssBaseline />
-									{children}
-								</BrowserInfoProvider>
-							</ApiDataProvider>
-						</AppleMusicProvider>
-					</ThemeRegistry>
-				</AppRouterCacheProvider>
+			<body className="antialiased selection:bg-primary/25 selection:text-primary-dark dark:selection:text-white">
+				<ThemeRegistry initColorMode={initColorMode}>
+					<AppleMusicProvider>
+						<ApiDataProvider>
+							<BrowserInfoProvider>{children}</BrowserInfoProvider>
+						</ApiDataProvider>
+					</AppleMusicProvider>
+				</ThemeRegistry>
 			</body>
 		</html>
 	);

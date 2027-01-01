@@ -1,18 +1,16 @@
-import { Box, Chip } from "@mui/material";
-
 interface ArtistChipListProps {
 	artists: string;
 }
 
 export const ArtistChipList = ({ artists }: ArtistChipListProps) => (
-	<Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+	<div className="flex flex-wrap gap-1.5">
 		{artists.split(",").map((artist) => (
-			<Chip
+			<span
 				key={artist.trim()}
-				label={artist.trim()}
-				size="small"
-				variant="outlined"
-			/>
+				className="glass-subtle rounded-full px-2.5 py-0.5 text-xs font-medium"
+			>
+				{artist.trim()}
+			</span>
 		))}
-	</Box>
+	</div>
 );

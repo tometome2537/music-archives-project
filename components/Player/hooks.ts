@@ -301,6 +301,11 @@ export function usePlayerLayout(
 	const width = useMemo(() => {
 		if (isFullscreen) {
 			if (isMobile) {
+				// Apple Music はアートワークの下にシークバー・操作ボタン・曲情報が続くため、
+				// 画面幅いっぱいだと縦に収まらない。高さ基準でも上限を設ける。
+				if (playerItem?.type === PlayerType.AppleMusic) {
+					return Math.min(screenWidth * 0.8, screenHeight * 0.35 * aspectRatio);
+				}
 				return youTubePlayerState?.getVideoData.author.endsWith(" - Topic")
 					? screenWidth * 0.8
 					: screenWidth;
@@ -311,6 +316,7 @@ export function usePlayerLayout(
 	}, [
 		isFullscreen,
 		isMobile,
+		playerItem?.type,
 		youTubePlayerState?.getVideoData.author,
 		screenWidth,
 		screenHeight,

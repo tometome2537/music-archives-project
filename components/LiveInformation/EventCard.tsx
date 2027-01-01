@@ -1,4 +1,4 @@
-import { Box, Divider, Paper, Typography } from "@mui/material";
+import { GlassCard } from "@/components/liquid-glass";
 import type { LiveInformation } from "@/contexts/ApiDataContext";
 import { ArtistChipList } from "./ArtistChipList";
 import { EventInfoRow } from "./EventInfoRow";
@@ -10,36 +10,27 @@ interface EventCardProps {
 }
 
 export const EventCard = ({ event }: EventCardProps) => (
-	<Paper
-		elevation={2}
-		sx={{
-			border: "1px solid",
-			borderColor: "grey.400",
-			borderRadius: 1,
-			p: 2,
-			mb: 2,
-		}}
-	>
-		<Typography variant="h6" gutterBottom>
+	<GlassCard className="mb-4 p-5">
+		<h3 className="mb-1 text-lg font-bold">
 			{event.タイトル || "タイトル未定"}
-		</Typography>
+		</h3>
 
 		{event.サブタイトル && (
-			<Typography variant="subtitle1" color="text.secondary" gutterBottom>
+			<p className="mb-3 text-sm text-neutral-500 dark:text-neutral-400">
 				{event.サブタイトル}
-			</Typography>
+			</p>
 		)}
 
-		<Box sx={{ display: "flex", flexDirection: "column", gap: 1, my: 1 }}>
+		<div className="my-2 flex flex-col gap-2">
 			<EventInfoRow label="日時">
-				<Typography variant="body2">
+				<span className="text-sm">
 					開場 {formatDateTime(event.開場)} / 開演 {formatDateTime(event.開演)}
-				</Typography>
+				</span>
 			</EventInfoRow>
 
 			{event.会場 && (
 				<EventInfoRow label="会場">
-					<Typography variant="body2">{event.会場}</Typography>
+					<span className="text-sm">{event.会場}</span>
 				</EventInfoRow>
 			)}
 
@@ -48,19 +39,17 @@ export const EventCard = ({ event }: EventCardProps) => (
 					<ArtistChipList artists={event.出演者} />
 				</EventInfoRow>
 			)}
-		</Box>
+		</div>
 
-		<Divider sx={{ my: 1 }} />
-		<Box sx={{ display: "flex", flexDirection: "column", gap: 1, my: 1 }}>
+		<hr className="my-3 border-black/10 dark:border-white/10" />
+		<div className="my-2 flex flex-col gap-2">
 			<TicketInfoSection event={event} />
-		</Box>
+		</div>
 
 		{(event.情報元 || event.情報元X) && (
-			<Box sx={{ mt: 2, fontSize: "0.75rem", color: "text.secondary" }}>
-				<Typography variant="caption">
-					情報元: {event.情報元 || event.情報元X || "不明"}
-				</Typography>
-			</Box>
+			<p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+				情報元: {event.情報元 || event.情報元X || "不明"}
+			</p>
 		)}
-	</Paper>
+	</GlassCard>
 );

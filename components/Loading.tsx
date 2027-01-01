@@ -1,18 +1,11 @@
-import { Box, CircularProgress } from "@mui/material";
-
 export default function Loading() {
 	return (
-		<Box
-			sx={{
-				width: "100%",
-				height: "100%",
-				display: "flex",
-				justifyContent: "center",
-				alignItems: "center",
-			}}
-		>
-			{/* ↓ 親要素を拡張させないサイズでCircularProgressを表示する必要がある。 */}
-			<CircularProgress sx={{ width: "30%", height: "30%" }} />
-		</Box>
+		<div className="flex h-full w-full items-center justify-center p-4">
+			<div
+				role="status"
+				aria-label="読み込み中"
+				className="size-10 animate-spin rounded-full border-4 border-primary/25 border-t-primary dark:border-emerald-400/25 dark:border-t-emerald-400"
+			/>
+		</div>
 	);
 }

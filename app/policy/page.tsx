@@ -1,10 +1,9 @@
 "use client";
 
-import { Box } from "@mui/material";
+import { GlassCard } from "@/components/liquid-glass";
 import Navbar from "@/components/Navbar/Navbar";
 
 export default function Home() {
-	// 利用規約の内容を文字列として格納する
 	const termsOfService: string = `
 [ぷらそにかアーカイブス]（以下、「当サイト」といいます）は、ユーザーのプライバシーを尊重し、個人情報を保護することを重要視しています。本プライバシーポリシーは、当サイトが収集する個人情報、収集方法、使用目的、及びその取り扱いについて説明します。
 
@@ -41,20 +40,21 @@ export default function Home() {
 
 第8条（プライバシーポリシーの変更）
 本プライバシーポリシーは、法令の改正や当サイトの運営方針の変更により、予告なく変更されることがあります。変更があった場合は、当サイトに掲載された時点で効力を発揮します。
-
 `;
 
 	return (
 		<>
 			<Navbar />
-			<Box style={{ padding: "40px" }}>
-				<h1 style={{ fontSize: "2.5rem", marginBottom: "20px" }}>
-					プライバシーポリシー(Privacy Policy)
-				</h1>
-				<pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
-					{termsOfService}
-				</pre>
-			</Box>
+			<main className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
+				<GlassCard className="p-6 sm:p-10">
+					<h1 className="mb-6 text-2xl font-bold sm:text-3xl">
+						プライバシーポリシー(Privacy Policy)
+					</h1>
+					<pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-neutral-800 dark:text-neutral-200 sm:text-base">
+						{termsOfService.trim()}
+					</pre>
+				</GlassCard>
+			</main>
 		</>
 	);
 }

@@ -1,25 +1,6 @@
 "use client";
 
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import LanguageIcon from "@mui/icons-material/Language";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import XIcon from "@mui/icons-material/X";
-import YouTubeIcon from "@mui/icons-material/YouTube";
-import {
-	Avatar,
-	Box,
-	Card,
-	CardContent,
-	Chip,
-	Divider,
-	List,
-	ListItem,
-	ListItemButton,
-	ListItemIcon,
-	ListItemText,
-	Typography,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { ChevronRight, ExternalLink, Globe } from "lucide-react";
 import { useMemo } from "react";
 import Loading from "@/components/Loading";
 import type { InputValue } from "@/components/Navbar/SearchBar/SearchBar";
@@ -31,6 +12,8 @@ import type {
 import { useApiDataContext } from "@/contexts/ApiDataContext";
 import { useAppleMusic } from "@/contexts/AppleMusicContext";
 import AppleMusicIcon from "@/icon/AppleMusicIcon";
+import XIcon from "@/icon/XIcon";
+import YouTubeIcon from "@/icon/YouTubeIcon";
 
 type LinkTabProps = {
 	inputValue: InputValue[];
@@ -132,7 +115,6 @@ function buildYouTubeAccountInfo(
 }
 
 export default function LinkTab(props: LinkTabProps) {
-	const theme = useTheme();
 	const musicKit = useAppleMusic();
 	const isAppleMusicAuthorized = Boolean(musicKit.instance?.isAuthorized);
 	const apiData = useApiDataContext(
@@ -171,7 +153,6 @@ export default function LinkTab(props: LinkTabProps) {
 			}
 		}
 
-		// 通常チャンネルを先に、トピックチャンネルを後に並べる
 		for (const list of youtubeByEntity.values()) {
 			list.sort((a, b) => {
 				const aTopic = a.account.topic ? 1 : 0;
@@ -271,7 +252,6 @@ export default function LinkTab(props: LinkTabProps) {
 			);
 		}
 
-		// メンバー未選択時はSNSリンクが1件以上あるメンバーを一覧表示
 		const groups: MemberLinkGroup[] = [];
 		const addedIds = new Set<string>();
 
@@ -313,50 +293,33 @@ export default function LinkTab(props: LinkTabProps) {
 
 	if (isLoading) {
 		return (
-			<Box sx={{ py: 8 }}>
+			<div className="py-16">
 				<Loading />
-			</Box>
+			</div>
 		);
 	}
 
 	return (
-		<Box sx={{ py: 2 }}>
-			<Typography variant="h5" gutterBottom sx={{ fontWeight: "bold" }}>
-				SNSリンク集
-			</Typography>
+		<div className="py-4">
+			<h2 className="mb-1.5 text-xl font-bold sm:text-2xl">SNSリンク集</h2>
 
 			{selectedInputs.length === 0 && (
-				<Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+				<p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">
 					検索バーからメンバーを選択すると、選択したメンバーのSNSリンクを絞り込んで表示できます。
-				</Typography>
+				</p>
 			)}
 
 			{memberLinkGroups.length === 0 ? (
-				<Box
-					sx={{
-						py: 6,
-						textAlign: "center",
-						color: "text.secondary",
-					}}
-				>
-					<Typography variant="body1">
-						表示できるSNSリンクがありません。
-					</Typography>
-				</Box>
+				<div className="py-12 text-center text-neutral-500 dark:text-neutral-400">
+					表示できるSNSリンクがありません。
+				</div>
 			) : (
-				<Box
-					sx={{
-						display: "grid",
-						gap: 2,
-						gridTemplateColumns:
-							memberLinkGroups.length === 1
-								? "minmax(0, 600px)"
-								: {
-										xs: "1fr",
-										sm: "repeat(2, minmax(0, 1fr))",
-										md: "repeat(3, minmax(0, 1fr))",
-									},
-					}}
+				<div
+					className={
+						memberLinkGroups.length === 1
+							? "grid max-w-[600px] grid-cols-1 gap-4"
+							: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+					}
 				>
 					{memberLinkGroups.map((group) => {
 						const hasAnyLink =
@@ -366,178 +329,110 @@ export default function LinkTab(props: LinkTabProps) {
 							group.appleMusicAccounts.length > 0;
 
 						return (
-							<Card
+							<div
 								key={group.entityId}
-								variant="outlined"
-								sx={{
-									borderRadius: 2,
-									display: "flex",
-									flexDirection: "column",
-								}}
+								className="glass-surface flex flex-col overflow-hidden rounded-3xl"
 							>
-								<CardContent sx={{ pb: 1 }}>
-									<Box
-										sx={{
-											display: "flex",
-											alignItems: "center",
-											gap: 1.5,
-										}}
-									>
-										<Avatar
+								<div className="flex items-center gap-3 p-4 pb-3">
+									{group.avatarUrl ? (
+										<img
 											src={group.avatarUrl}
 											alt={group.name}
-											sx={{ width: 44, height: 44 }}
-										>
+											className="size-11 shrink-0 rounded-full object-cover shadow-sm"
+										/>
+									) : (
+										<div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-base font-bold text-primary dark:text-emerald-300">
 											{group.name[0]}
-										</Avatar>
-										<Typography variant="h6" noWrap sx={{ fontWeight: 600 }}>
-											{group.name}
-										</Typography>
-									</Box>
-								</CardContent>
+										</div>
+									)}
+									<h3 className="truncate text-base font-bold">{group.name}</h3>
+								</div>
 
-								<Divider />
+								<hr className="border-black/8 dark:border-white/10" />
 
 								{hasAnyLink ? (
-									<List dense disablePadding sx={{ py: 0.5 }}>
+									<ul className="space-y-0.5 p-2">
 										{group.link ? (
-											<ListItem key={`link-${group.link}`} disablePadding>
-												<ListItemButton
-													component="a"
+											<li key={`link-${group.link}`}>
+												<a
 													href={group.link}
 													target="_blank"
 													rel="noopener noreferrer"
+													className="flex items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-black/5 dark:hover:bg-white/10"
 												>
-													<ListItemIcon sx={{ minWidth: 40 }}>
-														<LanguageIcon
-															sx={{ color: theme.palette.primary.main }}
-														/>
-													</ListItemIcon>
-													<ListItemText
-														primary="リンク集"
-														secondary={group.link}
-														slotProps={{
-															primary: {
-																variant: "body2",
-															},
-															secondary: {
-																noWrap: true,
-															},
-														}}
-													/>
-													<OpenInNewIcon
-														fontSize="small"
-														sx={{ color: "text.secondary", ml: 1 }}
-													/>
-												</ListItemButton>
-											</ListItem>
+													<Globe className="size-5 shrink-0 text-primary dark:text-emerald-400" />
+													<div className="min-w-0 flex-1">
+														<div className="text-sm font-medium">リンク集</div>
+														<div className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+															{group.link}
+														</div>
+													</div>
+													<ExternalLink className="size-4 shrink-0 text-neutral-400" />
+												</a>
+											</li>
 										) : null}
+
 										{group.youtubeAccounts.map((yt, index) => (
-											<ListItem
-												key={`yt-${yt.account.userId ?? yt.handle ?? index}`}
-												disablePadding
-											>
-												<ListItemButton
-													component="a"
+											<li key={`yt-${yt.account.userId ?? yt.handle ?? index}`}>
+												<a
 													href={yt.url ?? undefined}
 													target="_blank"
 													rel="noopener noreferrer"
+													className="flex items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-black/5 dark:hover:bg-white/10"
 												>
-													<ListItemIcon sx={{ minWidth: 40 }}>
-														<YouTubeIcon sx={{ color: "rgb(236,44,46)" }} />
-													</ListItemIcon>
-													<ListItemText
-														primary={
-															<Box
-																sx={{
-																	display: "flex",
-																	alignItems: "center",
-																	gap: 0.75,
-																	flexWrap: "wrap",
-																}}
-															>
-																<Typography
-																	variant="body2"
-																	sx={{ wordBreak: "break-word" }}
-																>
-																	{yt.title}
-																</Typography>
-																{yt.account.officialArtistChannel && (
-																	<Chip
-																		label="公式アーティスト"
-																		size="small"
-																		variant="outlined"
-																		sx={{ height: 20, fontSize: "0.7rem" }}
-																	/>
-																)}
-																{yt.account.topic && (
-																	<Chip
-																		label="Topic"
-																		size="small"
-																		variant="outlined"
-																		sx={{ height: 20, fontSize: "0.7rem" }}
-																	/>
-																)}
-															</Box>
-														}
-														secondary={yt.handle ? `@${yt.handle}` : "YouTube"}
-														slotProps={{
-															secondary: {
-																noWrap: true,
-															},
-														}}
-													/>
-													<OpenInNewIcon
-														fontSize="small"
-														sx={{ color: "text.secondary", ml: 1 }}
-													/>
-												</ListItemButton>
-											</ListItem>
+													<YouTubeIcon className="size-5 shrink-0 text-[#ec2c2e]" />
+													<div className="min-w-0 flex-1">
+														<div className="flex flex-wrap items-center gap-1.5">
+															<span className="break-words text-sm font-medium">
+																{yt.title}
+															</span>
+															{yt.account.officialArtistChannel && (
+																<span className="glass-subtle rounded-full px-2 py-0.5 text-[10px] font-semibold">
+																	公式アーティスト
+																</span>
+															)}
+															{yt.account.topic && (
+																<span className="glass-subtle rounded-full px-2 py-0.5 text-[10px] font-semibold">
+																	Topic
+																</span>
+															)}
+														</div>
+														<div className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+															{yt.handle ? `@${yt.handle}` : "YouTube"}
+														</div>
+													</div>
+													<ExternalLink className="size-4 shrink-0 text-neutral-400" />
+												</a>
+											</li>
 										))}
 
 										{group.xAccounts.map((x) => (
-											<ListItem key={`x-${x.handle}`} disablePadding>
-												<ListItemButton
-													component="a"
+											<li key={`x-${x.handle}`}>
+												<a
 													href={x.url}
 													target="_blank"
 													rel="noopener noreferrer"
+													className="flex items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-black/5 dark:hover:bg-white/10"
 												>
-													<ListItemIcon sx={{ minWidth: 40 }}>
-														<XIcon
-															sx={{
-																color:
-																	theme.palette.mode === "dark"
-																		? "#F5F5F5"
-																		: "#121212",
-															}}
-														/>
-													</ListItemIcon>
-													<ListItemText
-														primary={`@${x.handle}`}
-														secondary="𝕏"
-														slotProps={{
-															primary: {
-																noWrap: true,
-																variant: "body2",
-															},
-														}}
-													/>
-													<OpenInNewIcon
-														fontSize="small"
-														sx={{ color: "text.secondary", ml: 1 }}
-													/>
-												</ListItemButton>
-											</ListItem>
+													<XIcon className="size-5 shrink-0 text-neutral-900 dark:text-neutral-100" />
+													<div className="min-w-0 flex-1">
+														<div className="truncate text-sm font-medium">
+															@{x.handle}
+														</div>
+														<div className="text-xs text-neutral-500 dark:text-neutral-400">
+															𝕏
+														</div>
+													</div>
+													<ExternalLink className="size-4 shrink-0 text-neutral-400" />
+												</a>
+											</li>
 										))}
 
 										{group.appleMusicAccounts.map((am) => (
-											<ListItem
-												key={`am-${am.account.appleMusicArtistId}`}
-												disablePadding
-											>
+											<li key={`am-${am.account.appleMusicArtistId}`}>
 												{isAppleMusicAuthorized && props.onOpenAppleMusic ? (
-													<ListItemButton
+													<button
+														type="button"
 														onClick={() =>
 															props.onOpenAppleMusic?.(
 																group.entityId,
@@ -545,70 +440,51 @@ export default function LinkTab(props: LinkTabProps) {
 																group.avatarUrl,
 															)
 														}
+														className="flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left transition hover:bg-black/5 dark:hover:bg-white/10"
 													>
-														<ListItemIcon sx={{ minWidth: 40 }}>
-															<AppleMusicIcon />
-														</ListItemIcon>
-														<ListItemText
-															primary="Apple Music"
-															secondary={group.name}
-															slotProps={{
-																primary: {
-																	variant: "body2",
-																},
-																secondary: {
-																	noWrap: true,
-																},
-															}}
-														/>
-														<ChevronRightIcon
-															fontSize="small"
-															sx={{ color: "text.secondary", ml: 1 }}
-														/>
-													</ListItemButton>
+														<AppleMusicIcon className="size-5 shrink-0" />
+														<div className="min-w-0 flex-1">
+															<div className="text-sm font-medium">
+																Apple Music
+															</div>
+															<div className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+																{group.name}
+															</div>
+														</div>
+														<ChevronRight className="size-4 shrink-0 text-neutral-400" />
+													</button>
 												) : (
-													<ListItemButton
-														component="a"
+													<a
 														href={am.url}
 														target="_blank"
 														rel="noopener noreferrer"
+														className="flex items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-black/5 dark:hover:bg-white/10"
 													>
-														<ListItemIcon sx={{ minWidth: 40 }}>
-															<AppleMusicIcon />
-														</ListItemIcon>
-														<ListItemText
-															primary="Apple Music"
-															secondary={group.name}
-															slotProps={{
-																primary: {
-																	variant: "body2",
-																},
-																secondary: {
-																	noWrap: true,
-																},
-															}}
-														/>
-														<OpenInNewIcon
-															fontSize="small"
-															sx={{ color: "text.secondary", ml: 1 }}
-														/>
-													</ListItemButton>
+														<AppleMusicIcon className="size-5 shrink-0" />
+														<div className="min-w-0 flex-1">
+															<div className="text-sm font-medium">
+																Apple Music
+															</div>
+															<div className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+																{group.name}
+															</div>
+														</div>
+														<ExternalLink className="size-4 shrink-0 text-neutral-400" />
+													</a>
 												)}
-											</ListItem>
+											</li>
 										))}
-									</List>
+									</ul>
 								) : (
-									<CardContent>
-										<Typography variant="body2" color="text.secondary">
-											登録されているSNSリンクはありません。
-										</Typography>
-									</CardContent>
+									<div className="p-4 text-sm text-neutral-500 dark:text-neutral-400">
+										登録されているSNSリンクはありません。
+									</div>
 								)}
-							</Card>
+							</div>
 						);
 					})}
-				</Box>
+				</div>
 			)}
-		</Box>
+		</div>
 	);
 }
